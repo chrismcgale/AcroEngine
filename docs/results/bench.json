@@ -1,0 +1,151 @@
+{
+ "speed": 6.0,
+ "control_steps": 747,
+ "cpu_threads": 4,
+ "machine_start": {
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 3 %, 1108 MiB, 1687 MHz, 14.77 W",
+  "load": [
+   16.5,
+   19.3,
+   19.9
+  ]
+ },
+ "methods": {
+  "pd": {
+   "numpy": {
+    "trajectories": 256,
+    "seconds": [
+     7.1187
+    ],
+    "trajectories_per_s": 35.96185982525172,
+    "load": [
+     17.0,
+     19.4,
+     19.9
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8 %, 1507 MiB, 1792 MHz, 16.15 W"
+   },
+   "cpu": {
+    "trajectories": 8192,
+    "seconds": [
+     3.7893,
+     3.7711,
+     3.7465
+    ],
+    "trajectories_per_s": 2172.28464107777,
+    "load": [
+     17.7,
+     19.4,
+     20.0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 12 %, 1633 MiB, 1785 MHz, 20.21 W"
+   },
+   "gpu": {
+    "trajectories": 65536,
+    "seconds": [
+     0.1282,
+     0.1279,
+     0.1061
+    ],
+    "trajectories_per_s": 512355.5186895282,
+    "load": [
+     17.7,
+     19.4,
+     20.0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 82 %, 1619 MiB, 2572 MHz, 34.68 W"
+   }
+  },
+  "lqr": {
+   "numpy": {
+    "trajectories": 256,
+    "seconds": [
+     4.5679
+    ],
+    "trajectories_per_s": 56.04366102254203,
+    "load": [
+     18.0,
+     19.5,
+     20.0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 12 %, 1634 MiB, 1747 MHz, 21.38 W"
+   },
+   "cpu": {
+    "trajectories": 8192,
+    "seconds": [
+     4.0812,
+     4.337,
+     4.198
+    ],
+    "trajectories_per_s": 1951.4026421121148,
+    "load": [
+     18.7,
+     19.6,
+     20.0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 3 %, 1699 MiB, 1627 MHz, 14.35 W"
+   },
+   "gpu": {
+    "trajectories": 65536,
+    "seconds": [
+     0.1222,
+     0.1242,
+     0.1241
+    ],
+    "trajectories_per_s": 527944.7267801127,
+    "load": [
+     18.7,
+     19.6,
+     20.0
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 85 %, 1699 MiB, 2595 MHz, 28.94 W"
+   }
+  },
+  "mpc": {
+   "numpy": {
+    "trajectories": 16,
+    "seconds": [
+     13.8542
+    ],
+    "trajectories_per_s": 1.1548802726471752,
+    "load": [
+     17.9,
+     19.3,
+     19.9
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 8 %, 1699 MiB, 1680 MHz, 14.16 W"
+   },
+   "cpu": {
+    "trajectories": 256,
+    "seconds": [
+     5.9781,
+     6.2183,
+     6.5972
+    ],
+    "trajectories_per_s": 41.169085301783014,
+    "load": [
+     16.8,
+     19.0,
+     19.8
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 2 %, 438 MiB, 1582 MHz, 9.09 W"
+   },
+   "gpu": {
+    "trajectories": 16384,
+    "seconds": [
+     15.8943,
+     18.1354,
+     17.4753
+    ],
+    "trajectories_per_s": 937.5519900303085,
+    "load": [
+     17.1,
+     18.8,
+     19.7
+    ],
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 100 %, 1918 MiB, 1860 MHz, 54.11 W"
+   }
+  }
+ }
+}
