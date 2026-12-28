@@ -1,0 +1,79 @@
+{
+ "machine": {
+  "cpu": "Intel(R) Core(TM) Ultra 9 285H",
+  "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU, 0 %, 165 MiB, 1537 MHz, 9.11 W",
+  "load": [
+   29.3,
+   27.3,
+   21.7
+  ]
+ },
+ "float_against_double": {
+  "pd": {
+   "runs": 240,
+   "outcome_differs": 1,
+   "rms_relative_difference_median": 6.234895748217894e-06,
+   "rms_relative_difference_max": 0.002956215670418748
+  },
+  "lqr": {
+   "runs": 240,
+   "outcome_differs": 0,
+   "rms_relative_difference_median": 2.5837519093874287e-06,
+   "rms_relative_difference_max": 0.18990739271865892
+  },
+  "mpc": {
+   "runs": 240,
+   "outcome_differs": 0,
+   "rms_relative_difference_median": 2.593949944406595e-06,
+   "rms_relative_difference_max": 0.00298451813535281
+  }
+ },
+ "admm_20_against_100_iterations": {
+  "runs": 240,
+  "outcome_differs": 3,
+  "rms_relative_difference_median": 8.90529845491983e-05,
+  "rms_relative_difference_max": 0.06294673681259155
+ },
+ "paired_screen": {
+  "speeds": [
+   3.0,
+   4.0,
+   5.0,
+   6.0,
+   6.5,
+   7.0,
+   7.25,
+   7.5
+  ],
+  "both": [
+   1882,
+   1884,
+   1839,
+   1499,
+   1208,
+   703,
+   226,
+   12
+  ],
+  "mpc_only": [
+   65,
+   68,
+   29,
+   26,
+   54,
+   133,
+   216,
+   88
+  ],
+  "lqr_only": [
+   1,
+   2,
+   13,
+   102,
+   67,
+   48,
+   48,
+   10
+  ]
+ }
+}

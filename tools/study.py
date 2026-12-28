@@ -143,11 +143,12 @@ def summary(rms, saturation, speeds):
     rms = rms.reshape(len(speeds), -1)
     saturation = saturation.reshape(len(speeds), -1)
     ok = np.isfinite(rms)
+    good = [r[o] for r, o in zip(rms, ok, strict=True)]
     return {
         "speeds": list(speeds),
         "success": [round(float(o.mean()), 4) for o in ok],
-        "rms_median": [float(np.median(r[o])) if o.any() else None for r, o in zip(rms, ok)],
-        "rms_p90": [float(np.quantile(r[o], 0.9)) if o.any() else None for r, o in zip(rms, ok)],
+        "rms_median": [float(np.median(g)) if len(g) else None for g in good],
+        "rms_p90": [float(np.quantile(g, 0.9)) if len(g) else None for g in good],
         "saturation": [round(float(s.mean()), 4) for s in saturation],
     }
 
