@@ -3,7 +3,7 @@
 import sys
 
 import numpy as np
-from common import RESULTS, load_json
+from common import load_json
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
@@ -76,23 +76,6 @@ AXIS_LABEL = {
     "lqr": (r"position weight $q_p$", r"thrust weight $r$"),
 }
 AXIS_LABEL["mpc"] = AXIS_LABEL["lqr"]
-
-
-def maps():
-    record = load_json("maps.json")
-    data = np.load(RESULTS / "maps.npz")
-    figure, axes = plt.subplots(1, 3, figsize=(7.4, 2.5))
-    figure.subplots_adjust(wspace=0.42)
-    for ax, method, letter in zip(axes, METHODS, "abc", strict=True):
-        image = draw_map(ax, method, data)
-        share = record[method]["stable_share"]
-        ax.set_title(f"({letter}) {NAME[method]}: {share:.0%} fly", color=COLOUR[method])
-        ax.set(xlabel=AXIS_LABEL[method][0], ylabel=AXIS_LABEL[method][1])
-    bar = figure.colorbar(image, ax=axes, shrink=0.9, pad=0.02, aspect=25)
-    bar.set_label("RMS error [cm]")
-    figure.text(0.5, -0.13, "grey: the flight left the 1 m tube in at least one of 2 wind seeds",
-                ha="center")  # fmt: skip
-    save(figure, "maps.png")
 
 
 def stability():
@@ -200,7 +183,7 @@ def loop():
     save(figure, "loop.svg")
 
 
-FIGURES = {"loop": loop, "speed": speed, "maps": maps, "stability": stability, "paths": paths}
+FIGURES = {"loop": loop, "speed": speed, "stability": stability, "paths": paths}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or FIGURES:

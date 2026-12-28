@@ -1,10 +1,12 @@
 """Check the ADMM iteration count, the single precision and the paired stability."""
 
-import numpy as np
-from common import RESULTS, load_json, machine, save_json
-from study import TUNE_SPEEDS
+from dataclasses import replace
 
-from quadarena import sim
+import numpy as np
+from common import RESULTS, candidates, load_json, machine, save_json
+from study import TUNE_SEEDS, TUNE_SPEEDS, cross, run_all
+
+from quadarena import design, sim
 from quadarena.params import Quad
 
 QUAD = Quad()
@@ -32,6 +34,40 @@ def compare(a, b):
     }
 
 
+def error_sources(tuned, speed=4.0):
+    """Mean RMS error [m] of the tuned gains with drag, wind or both removed."""
+    cases = {
+        "all": (QUAD, 1.0),
+        "no_drag": (replace(QUAD, drag=(0.0, 0.0, 0.0)), 1.0),
+        "no_wind": (QUAD, 0.0),
+        "neither": (replace(QUAD, drag=(0.0, 0.0, 0.0)), 0.0),
+    }
+    out = {}
+    for name, (quad, wind_scale) in cases.items():
+        sc = sim.scenarios(quad, [speed], SEEDS, wind_scale)
+        out[name] = {}
+        for method in sim.METHODS:
+            theta = tuned["methods"][method]["best"][TUNE_SPEEDS.index(speed)]["theta"]
+            gains = sim.make_gains(quad, method, np.array([theta])).take(np.zeros(len(SEEDS), int))
+            rms = sim.run(quad, gains, sc, 0, np.arange(len(SEEDS))).rms
+            out[name][method] = float(rms[np.isfinite(rms)].mean())
+    return out
+
+
+def rate_weight(speed=4.0, count=2048):
+    """Does a fifth LQR number help? Best screen error for other body-rate weights."""
+    sc = sim.scenarios(QUAD, [speed], TUNE_SEEDS)
+    out, fixed = {}, design.RATE_WEIGHT
+    for weight in (0.001, 0.01, fixed, 0.3, 2.0):
+        design.RATE_WEIGHT = weight
+        gains = sim.make_gains(QUAD, "lqr", candidates("lqr", count))
+        ref, wind = cross(count, 1, len(TUNE_SEEDS))
+        rms = run_all(gains, sc, ref, wind)[0].reshape(len(TUNE_SEEDS), count).mean(0)
+        out[f"{weight:g}"] = float(rms.min())
+    design.RATE_WEIGHT = fixed
+    return out
+
+
 def main():
     tuned = load_json("tune.json")
     record = {"machine": machine(), "float_against_double": {}}
@@ -52,6 +88,8 @@ def main():
         "mpc_only": (mpc & ~lqr).sum(1).tolist(),
         "lqr_only": (lqr & ~mpc).sum(1).tolist(),
     }
+    record["error_sources_4_m_s"] = error_sources(tuned)
+    record["lqr_best_rms_for_rate_weight"] = rate_weight()
     save_json("check.json", record)
     print(record)
 

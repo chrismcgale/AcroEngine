@@ -54,7 +54,7 @@ def _t(m):
 def dare(a: np.ndarray, b: np.ndarray, q: np.ndarray, r: np.ndarray, iterations: int = 60):
     """Batch solution P of the discrete Riccati equation for q (B, n, n) and r (B, m, m).
 
-    Structure-preserving doubling algorithm (Chu, Fan and Lin, Int. J. Control, 2005). Step i
+    Doubling algorithm (Anderson, Int. J. Control 28, 1978), structure-preserving form. Step i
     covers a horizon of 2^i control periods.
     """
     eye = np.eye(a.shape[0])
