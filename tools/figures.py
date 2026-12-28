@@ -3,11 +3,11 @@
 import sys
 
 import numpy as np
-from common import RANGES, RESULTS, load_json
+from common import RESULTS, load_json
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-from study import MAP_AXES, TUNE_SPEEDS
+from study import TUNE_SPEEDS
 from style import COLOUR, ERROR_MAP, GREY, NAME, plt, save
 
 from quadarena import reference, sim
@@ -195,8 +195,8 @@ def loop():
     arrow(ax, [(97, 29), (97, 32.5), (32.5, 32.5), (32.5, 31.5)], "full state, 100 Hz",
           (68, 30.8))  # fmt: skip
     ax.text(32.5, 8.5, "one of three", ha="center", fontsize=8)
-    ax.text(58, 16, "changes PD and LQR commands;\nMPC keeps the limits itself", ha="center", fontsize=8,
-            va="top")  # fmt: skip
+    note = "changes PD and LQR commands;\nMPC keeps the limits itself"
+    ax.text(58, 16, note, ha="center", va="top", fontsize=8)
     save(figure, "loop.svg")
 
 
