@@ -6,6 +6,7 @@ MPC  : the same 4 weights, the same model, plus the rotor limits over a finite h
 """
 
 import numpy as np
+
 from .params import CONTROL_DT, GRAVITY, Quad
 
 HORIZON = 30  # MPC steps of CONTROL_DT
