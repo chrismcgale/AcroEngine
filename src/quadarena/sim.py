@@ -48,11 +48,10 @@ class Gains:
 def make_gains(quad: Quad, method: str, thetas: np.ndarray) -> Gains:
     """Design one controller for each row of thetas (B, 4)."""
     if method == "pd":
-        return Gains(method, (np.stack([design.pd_gains(t) for t in thetas]),))
+        return Gains(method, (design.pd_gains(thetas),))
     if method == "lqr":
-        return Gains(method, (np.stack([design.lqr(quad, t)[0] for t in thetas]),))
-    caches = [design.mpc_cache(quad, t) for t in thetas]
-    return Gains(method, tuple(np.stack([c[i] for c in caches]) for i in range(3)))
+        return Gains(method, (design.lqr(quad, thetas)[0],))
+    return Gains(method, design.mpc_cache(quad, thetas))
 
 
 @dataclass

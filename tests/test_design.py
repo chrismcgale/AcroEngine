@@ -1,7 +1,7 @@
 """Reference, linear model and gains against finite differences and independent solvers."""
 
 import numpy as np
-from scipy.linalg import expm
+from scipy.linalg import expm, solve_discrete_are
 
 from quadarena import design, model, reference, wind
 from quadarena.params import CONTROL_DT, GRAVITY, Quad
@@ -71,16 +71,16 @@ def test_linear_model_matches_finite_differences_of_the_model():
     np.testing.assert_allclose(bd, exact[:12, 12:], atol=1e-7)
 
 
-def test_lqr_equals_a_long_riccati_recursion(quad):
+def test_doubling_matches_the_scipy_riccati_solver(quad):
     a, b = design.linear_model(quad)
-    q, r = design.weights(THETA)
-    p = q.copy()
-    for _ in range(3000):
-        gain = np.linalg.solve(r + b.T @ p @ b, b.T @ p @ a)
-        p = q + a.T @ p @ (a - b @ gain)
-    k, _ = design.lqr(quad, THETA)
-    np.testing.assert_allclose(k, gain, rtol=1e-6, atol=1e-9)
-    assert np.max(np.abs(np.linalg.eigvals(a - b @ k))) < 1
+    low, high = np.log([1, 0.1, 1e-3, 3e-3]), np.log([1e5, 1000, 100, 30])
+    thetas = np.exp(low + np.random.default_rng(0).random((60, 4)) * (high - low))
+    gains, p = design.lqr(quad, thetas)
+    q, r = design.weights(thetas)
+    for i in range(len(thetas)):
+        exact = solve_discrete_are(a, b, q[i], r[i])
+        np.testing.assert_allclose(p[i], exact, rtol=1e-6, atol=1e-7 * np.abs(exact).max())
+        assert np.max(np.abs(np.linalg.eigvals(a - b @ gains[i]))) < 1
 
 
 def test_wind_statistics():

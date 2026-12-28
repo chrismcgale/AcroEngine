@@ -6,8 +6,6 @@ MPC  : the same 4 weights, the same model, plus the rotor limits over a finite h
 """
 
 import numpy as np
-from scipy.linalg import solve_discrete_are
-
 from .params import CONTROL_DT, GRAVITY, Quad
 
 HORIZON = 30  # MPC steps of CONTROL_DT
@@ -37,47 +35,79 @@ def linear_model(quad: Quad, dt: float = CONTROL_DT):
     return ad, bd
 
 
-def weights(theta: np.ndarray):
-    """theta = (q_position, q_velocity, q_attitude, r_thrust)."""
-    qp, qv, qa, r = theta
-    q = np.diag([qp] * 3 + [qv] * 3 + [qa] * 3 + [RATE_WEIGHT] * 3)
-    return q, r * np.eye(4)
+def weights(thetas: np.ndarray):
+    """thetas (..., 4) = (q_position, q_velocity, q_attitude, r_thrust). Returns Q and R."""
+    thetas = np.asarray(thetas, float)
+    q = np.zeros(thetas.shape[:-1] + (NE,))
+    q[..., 0:3] = thetas[..., 0, None]
+    q[..., 3:6] = thetas[..., 1, None]
+    q[..., 6:9] = thetas[..., 2, None]
+    q[..., 9:12] = RATE_WEIGHT
+    return q[..., None] * np.eye(NE), thetas[..., 3, None, None] * np.eye(4)
 
 
-def lqr(quad: Quad, theta: np.ndarray):
-    """Gain K (4 x 12) with du = -K e, and the Riccati matrix P."""
+def _t(m):
+    return np.swapaxes(m, -1, -2)
+
+
+def dare(a: np.ndarray, b: np.ndarray, q: np.ndarray, r: np.ndarray, iterations: int = 60):
+    """Batch solution P of the discrete Riccati equation for q (B, n, n) and r (B, m, m).
+
+    Structure-preserving doubling algorithm (Chu, Fan and Lin, Int. J. Control, 2005). Step i
+    covers a horizon of 2^i control periods.
+    """
+    eye = np.eye(a.shape[0])
+    ai = np.broadcast_to(a, q.shape)
+    g = b @ np.linalg.solve(r, np.broadcast_to(b.T, (len(q), *b.T.shape)))
+    h = q
+    for _ in range(iterations):
+        solved = np.linalg.solve(eye + g @ h, np.concatenate([ai, g], -1))
+        wa, wg = solved[..., : a.shape[0]], solved[..., a.shape[0] :]
+        step = _t(ai) @ h @ wa
+        g = g + ai @ wg @ _t(ai)
+        ai = ai @ wa
+        h_next = h + step
+        h_next = 0.5 * (h_next + _t(h_next))
+        change = np.abs(h_next - h).max((-1, -2)) / np.abs(h_next).max((-1, -2))
+        h = h_next
+        if change.max() < 1e-13:
+            break
+    return h
+
+
+def lqr(quad: Quad, thetas: np.ndarray):
+    """Gains K (B, 4, 12) with du = -K e, and the Riccati matrices P, for thetas (B, 4)."""
     a, b = linear_model(quad)
-    q, r = weights(theta)
-    p = solve_discrete_are(a, b, q, r)
-    k = np.linalg.solve(r + b.T @ p @ b, b.T @ p @ a)
-    return k, p
+    q, r = weights(thetas)
+    p = dare(a, b, q, r)
+    return np.linalg.solve(r + b.T @ p @ b, b.T @ p @ a), p
 
 
-def mpc_cache(quad: Quad, theta: np.ndarray, horizon: int = HORIZON):
+def mpc_cache(quad: Quad, thetas: np.ndarray, horizon: int = HORIZON):
     """Riccati recursion for ADMM with penalty rho (TinyMPC, Nguyen et al., ICRA 2024).
 
     The terminal cost is the LQR cost, the stage input weight is R + rho I. Returns the
-    gains K_k (N, 4, 12), the inverses of R + rho I + B' P B (N, 4, 4) and rho.
+    gains K_k (B, N, 4, 12), the inverses of R + rho I + B' P B (B, N, 4, 4) and rho (B,).
     """
     a, b = linear_model(quad)
-    q, r = weights(theta)
-    rho = theta[3]
-    _, p = lqr(quad, theta)
-    gains = np.empty((horizon, 4, NE))
-    inverses = np.empty((horizon, 4, 4))
+    q, r = weights(thetas)
+    rho = np.asarray(thetas, float)[:, 3]
+    _, p = lqr(quad, thetas)
+    weight = r + rho[:, None, None] * np.eye(4)
+    gains = np.empty((len(rho), horizon, 4, NE))
+    inverses = np.empty((len(rho), horizon, 4, 4))
     for k in range(horizon - 1, -1, -1):
-        inv = np.linalg.inv(r + rho * np.eye(4) + b.T @ p @ b)
-        gain = inv @ (b.T @ p @ a)
-        gains[k], inverses[k] = gain, inv
-        p = q + a.T @ p @ (a - b @ gain)
-        p = 0.5 * (p + p.T)
+        inverses[:, k] = np.linalg.inv(weight + b.T @ p @ b)
+        gains[:, k] = inverses[:, k] @ (b.T @ p @ a)
+        p = q + a.T @ p @ (a - b @ gains[:, k])
+        p = 0.5 * (p + _t(p))
     return gains, inverses, rho
 
 
-def pd_gains(theta: np.ndarray):
-    """theta = (position frequency, position damping, attitude frequency, attitude damping).
+def pd_gains(thetas: np.ndarray):
+    """thetas (B, 4) = (position frequency, position damping, attitude frequency, attitude damping).
 
     Returns (kp, kv, kR, kw) per unit mass and per unit inertia.
     """
-    wp, zp, wa, za = theta
-    return np.array([wp**2, 2 * zp * wp, wa**2, 2 * za * wa])
+    wp, zp, wa, za = np.asarray(thetas, float).T
+    return np.stack([wp**2, 2 * zp * wp, wa**2, 2 * za * wa], -1)

@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+from scipy.linalg import solve_discrete_are
 from scipy.optimize import lsq_linear
 
 from quadarena import control, design, model, sim
@@ -48,7 +49,7 @@ def condensed_qp(quad, theta, e0, low, high):
     """The MPC problem as one bounded least-squares problem, solved exactly (BVLS)."""
     a, b = design.linear_model(quad)
     q, r = design.weights(theta)
-    _, terminal = design.lqr(quad, theta)
+    terminal = solve_discrete_are(a, b, q, r)
     n = design.HORIZON
     columns = []
     for k in range(n):
