@@ -169,6 +169,37 @@ uv run python tools/figures.py && uv run python tools/animate.py
 
 The studies need the GPU. Without a GPU, `sim.run(..., backend="cpu")` runs small batches.
 
+## Liftoff
+
+`quadarena.liftoff` connects PD, LQR and MPC to the FPV simulator Liftoff on Linux (Proton). The
+controllers command collective thrust and body rate through a virtual radio. They are tested on a
+stand-in simulator. No result from Liftoff is in this repository yet.
+
+- Telemetry: one UDP datagram for each frame, configured by `TelemetryConfiguration.json`.
+- Input: a uinput device with the identity and axis order of a Radiomaster Pocket.
+- Safety: zero throttle on each exit, on a signal, after 0.2 s without a command and on lost
+  telemetry. The flight also stops if the game loses the focus, if the sticks in the game do not
+  agree with the commands, or if the drone leaves the limits.
+- Identification (`sysid.py`): stick curves, delays, body-rate curves and lag, thrust curve, lag
+  and drag from flight logs.
+- Controllers (`pilot.py`): each one gets the state predicted over the identified delay. LQR and
+  MPC have the actuator lags in their state.
+
+Use it only offline in single player. Do not submit leaderboard times.
+
+```sh
+uv sync --extra liftoff
+python -m quadarena.liftoff setup          # writes the telemetry file, keeps a backup
+python -m quadarena.liftoff listen         # sends nothing
+python -m quadarena.liftoff sweep          # moves the sticks with zero throttle
+python -m quadarena.liftoff fly --pilot excite --seconds 200 --radius 80 --ceiling 40 --max-speed 30
+python -m quadarena.liftoff fit out/liftoff/sweep-*.npz out/liftoff/excite-*.npz
+python -m quadarena.liftoff fly --pilot lqr --model out/liftoff/model.json --traj hover
+python -m quadarena.liftoff sim --pilot mpc --traj eight    # stand-in, no game
+```
+
+Fly in a level with no obstacles. The pilots know nothing about walls.
+
 ## References
 
 1. T. Lee, M. Leok and N. H. McClamroch, "Geometric tracking control of a quadrotor UAV on SE(3)",

@@ -11,7 +11,11 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 `bench.py`, `figures.py`, `animate.py`. `check.py`, `figures.py` and `animate.py` read
 `docs/results`.
 
+Liftoff: see the README section "Liftoff". `python -m quadarena.liftoff --help`.
+
 ## Debug
+- Liftoff sends nothing: the file goes into the Proton prefix
+  (`steamapps/compatdata/410340/pfx/.../LocalLow/LuGus Studios/Liftoff`). Reset the drone one time.
 - `nvcc` fails with "Disk quota exceeded": set `TMPDIR` to a directory with space.
 - A native change has no effect: the build compares the times of `core.h` and `kernel.cu` or
   `host.cpp` with the library in `build/`. Delete `build/` to force it.
@@ -22,6 +26,9 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory).
 
 ## Gotchas
+- Liftoff safety: no command path without `VirtualRadio`. Do not remove the zero-throttle exits.
+- Liftoff frames: Unity is left-handed (y up). `telemetry.UNITY_TO_ARENA` converts.
+- `control.admm` and `design.riccati_cache` are shared by the arena MPC and the Liftoff MPC.
 - A change of a model or controller equation goes into both NumPy and `core.h`.
 - The priority limiter is for PD and LQR. MPC has box limits in its problem.
 - Selection on 2 wind seeds gives fragile gains. Keep the second stage with 64 seeds. With 16 seeds
@@ -34,6 +41,8 @@ ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory
 - Numbers in the README come from `docs/results`. Run the study again after a change.
 
 ## Changelog and decisions
+- Liftoff link: thrust and body-rate pilots, stand-in simulator, identification. The virtual radio
+  copies the Radiomaster Pocket identity so that Liftoff uses the radio profile that exists.
 - Review: 16384 candidates over wider ranges, 256 sets x 64 seeds, 200 test seeds. The maximum error
   of a run that becomes NaN is now infinite (`fmax` dropped the NaN). NumPy command traces are zero
   after the end of a run, as in the native code.
