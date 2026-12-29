@@ -1,11 +1,13 @@
 """Pilots, safety limits and identification on the stand-in simulator."""
 
+import time
+
 import numpy as np
 import pytest
 
 from acro.liftoff import pilot
 from acro.liftoff.excite import Excite
-from acro.liftoff.flight import Limits, fly
+from acro.liftoff.flight import Limits, LiveLink, fly
 from acro.liftoff.log import FlightLog, load
 from acro.liftoff.model import Model
 from acro.liftoff.path import Path
@@ -154,3 +156,26 @@ def test_loop_stops_with_zero_throttle(fault, reason):
     result = fly(link, pilot.make("pd", model, path), model, FlightLog(), 8.0)
     assert reason in result
     np.testing.assert_array_equal(link.sent[-1], [-1, 0, 0, 0])
+
+
+def test_start_waits_until_the_game_reads_zero_throttle():
+    """A new radio reads as centred in the game until a stick value changes."""
+
+    class Game(LiveLink):
+        def __init__(self):
+            self.stand_in, self.radio, self.focus = StandIn(truth()), object(), False
+            self.sent = []
+
+        def read(self):
+            moved = len(set(self.sent)) > 1
+            self.stand_in.commands = [(-1.0, np.array([-1.0 if moved else 0.0, 0, 0, 0]))]
+            time.sleep(0.001)
+            return self.stand_in.read()
+
+        def send(self, command):
+            self.sent.append(command[0])
+
+    game = Game()
+    game.wait_for_start(timeout=5.0, settle=0.05)
+    assert to_state(game.read()[2]).sticks[0] < -0.95
+    assert max(game.sent) <= -0.998

@@ -26,6 +26,8 @@ Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`.
 ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory).
 
 ## Gotchas
+- Liftoff: a new radio reads as centred until a stick value changes, and the drone does not arm.
+  `wait_for_start` moves the throttle by one step.
 - Liftoff: a disconnected radio reads as mid throttle. Hold the radio and pause the game.
 - Liftoff: telemetry has gaps of up to 0.34 s. A stale limit below 0.4 s stops good flights.
 - Liftoff: the Steam launch option `PROTON_ENABLE_HIDRAW=0x1209/0x4f54` did not hide the

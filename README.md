@@ -174,6 +174,12 @@ The studies need the GPU. Without a GPU, `sim.run(..., backend="cpu")` runs smal
 `acro.liftoff` connects PD, LQR and MPC to the FPV simulator Liftoff on Linux (Proton). The
 controllers command collective thrust and body rate through a virtual radio.
 
+![The view from the drone in Liftoff as it flies the figure-eight under program
+control](docs/images/liftoff.webp)
+
+*The game camera in Liftoff at real speed. First LQR at a peak speed of 5 m/s, then PD at 8 m/s.
+The text at the top is added. The controllers use the telemetry, not this image.*
+
 ### Results in Liftoff
 
 RMS position error after the climb. One flight for each cell. Liftoff 2.0.2, empty level "The

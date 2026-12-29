@@ -59,15 +59,24 @@ class LiveLink:
         return self._focused
 
     def wait_for_start(self, timeout: float = 60.0, settle: float = 2.0) -> None:
-        """Wait until telemetry arrives and the game has had the focus for `settle` seconds."""
-        end, since = time.monotonic() + timeout, None
+        """Wait until the game has had the focus for `settle` seconds and reads zero throttle.
+
+        The game reads a new radio as centred until a stick changes, and the drone arms only
+        after it reads zero throttle. Thus the throttle moves by one step while this waits.
+        """
+        end, since, step = time.monotonic() + timeout, None, 0
         while time.monotonic() < end:
+            if self.radio:
+                step ^= 1
+                self.send((-1.0 + step / 1000, 0.0, 0.0, 0.0))
             frame = self.read()
             ok = frame is not None and (not self.focus or game_focused())
+            if ok and self.radio:
+                ok = to_state(frame[2]).sticks[0] < -0.95
             since = (since or time.monotonic()) if ok else None
             if since and time.monotonic() - since > settle:
                 return
-        raise TimeoutError("no telemetry, or the Liftoff window did not get the focus")
+        raise TimeoutError("no telemetry, no focus, or the game does not read zero throttle")
 
     def close(self) -> None:
         if self.radio:
