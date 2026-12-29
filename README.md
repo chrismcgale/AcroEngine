@@ -1,4 +1,4 @@
-# quadarena
+# quadArena
 
 Which controller flies a small quadrotor faster and more reliably: geometric PD, LQR or linear MPC?
 This project answers the question in its own simulator. It runs thousands of gain sets for each
@@ -186,3 +186,9 @@ The studies need the GPU. Without a GPU, `sim.run(..., backend="cpu")` runs smal
    to rotor drag for accurate tracking of high-speed trajectories", *IEEE RA-L* 3(2), 2018.
 8. B. D. O. Anderson, "Second-order convergent algorithms for the steady-state Riccati equation",
    *Int. J. Control* 28(2), 1978.
+
+## Licence
+
+Copyright 2026 Chris McGale.
+
+quadArena is available under the [Apache License, Version 2.0](LICENSE).
