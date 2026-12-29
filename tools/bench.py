@@ -5,9 +5,9 @@ import time
 import numpy as np
 from common import candidates, machine, save_json
 
-from quadarena import sim
-from quadarena.native import binding
-from quadarena.params import Quad
+from acro import sim
+from acro.native import binding
+from acro.params import Quad
 
 QUAD = Quad()
 SPEED = 6.0

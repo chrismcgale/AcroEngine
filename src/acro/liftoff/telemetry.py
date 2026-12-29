@@ -5,7 +5,7 @@ datagram has no header: little-endian float32 values in the order of "StreamForm
 a uint8 count and then that many floats. Source: Steam community guide 3160488434.
 
 Unity frame (left-handed): x right, y up, z forward. Attitude is a quaternion x y z w.
-Arena frame (right-handed): x forward, y left, z up, for the world and for the body.
+World frame of acro (right-handed): x forward, y left, z up, for the world and for the body.
 """
 
 import json
@@ -26,8 +26,8 @@ SIZES = {"Timestamp": 1, "Position": 3, "Attitude": 4, "Velocity": 3, "Gyro": 3,
 CONFIG_NAME = "TelemetryConfiguration.json"
 APP_ID = "410340"
 
-# arena = UNITY_TO_ARENA @ unity. An improper rotation: it also changes the handedness.
-UNITY_TO_ARENA = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+# world = UNITY_TO_WORLD @ unity. An improper rotation: it also changes the handedness.
+UNITY_TO_WORLD = np.array([[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
 
 
 def config_dirs(home: Path | None = None) -> list[Path]:
@@ -118,7 +118,7 @@ def quat_to_matrix(q_xyzw: np.ndarray) -> np.ndarray:
 
 @dataclass
 class State:
-    """Vehicle state in the arena frame. `rot` maps body to world."""
+    """Vehicle state in the world frame. `rot` maps body to world."""
 
     t: float  # game time [s]
     p: np.ndarray
@@ -129,7 +129,7 @@ class State:
 
 
 def to_state(packet: Packet) -> State:
-    m = UNITY_TO_ARENA
+    m = UNITY_TO_WORLD
     pitch, roll, yaw = np.radians(packet.gyro)
     throttle, yaw_in, pitch_in, roll_in = packet.input
     return State(

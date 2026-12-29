@@ -3,8 +3,8 @@
 import numpy as np
 from scipy.linalg import expm, solve_discrete_are
 
-from quadarena import design, model, reference, wind
-from quadarena.params import CONTROL_DT, GRAVITY, Quad
+from acro import design, model, reference, wind
+from acro.params import CONTROL_DT, GRAVITY, Quad
 
 THETA = np.array([20.0, 4.0, 3.0, 0.8])
 

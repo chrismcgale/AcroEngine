@@ -12,8 +12,8 @@ import time
 import numpy as np
 from common import RANGES, RESULTS, candidates, load_json, machine, save_json
 
-from quadarena import sim
-from quadarena.params import Quad
+from acro import sim
+from acro.params import Quad
 
 QUAD = Quad()
 CANDIDATES = 16384

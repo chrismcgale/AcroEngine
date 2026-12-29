@@ -1,9 +1,9 @@
 ---
-name: quadarena
-description: Run, debug and change the quadrotor controller arena (PD, LQR, MPC in batch simulation on NumPy, C++ and CUDA).
+name: acro
+description: Run, debug and change the quadrotor controller comparison (PD, LQR, MPC in batch simulation on NumPy, C++ and CUDA).
 ---
 
-# quadarena
+# acro
 
 ## Run
 See the README section "Run". On a shared machine use `taskset -c 0-3` and
@@ -11,7 +11,7 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 `bench.py`, `figures.py`, `animate.py`. `check.py`, `figures.py` and `animate.py` read
 `docs/results`.
 
-Liftoff: see the README section "Liftoff". `python -m quadarena.liftoff --help`.
+Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`.
 
 ## Debug
 - Liftoff sends nothing: the file goes into the Proton prefix
@@ -22,13 +22,13 @@ Liftoff: see the README section "Liftoff". `python -m quadarena.liftoff --help`.
 - A backend test fails: compare `states` with `trace=True`. NumPy is the reference.
 
 ## Architecture
-`src/quadarena`: `model.py`, `control.py`, `sim.py` (NumPy reference), `design.py` (gains, Riccati,
+`src/acro`: `model.py`, `control.py`, `sim.py` (NumPy reference), `design.py` (gains, Riccati,
 ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory).
 
 ## Gotchas
 - Liftoff safety: no command path without `VirtualRadio`. Do not remove the zero-throttle exits.
-- Liftoff frames: Unity is left-handed (y up). `telemetry.UNITY_TO_ARENA` converts.
-- `control.admm` and `design.riccati_cache` are shared by the arena MPC and the Liftoff MPC.
+- Liftoff frames: Unity is left-handed (y up). `telemetry.UNITY_TO_WORLD` converts.
+- `control.admm` and `design.riccati_cache` are shared by the batch-simulation MPC and the Liftoff MPC.
 - A change of a model or controller equation goes into both NumPy and `core.h`.
 - The priority limiter is for PD and LQR. MPC has box limits in its problem.
 - Selection on 2 wind seeds gives fragile gains. Keep the second stage with 64 seeds. With 16 seeds

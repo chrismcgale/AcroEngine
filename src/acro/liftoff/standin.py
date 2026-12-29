@@ -9,7 +9,7 @@ import numpy as np
 from ..params import GRAVITY
 from .model import Model
 from .pilot import E3, exp_so3, yaw_of
-from .telemetry import UNITY_TO_ARENA, Packet, pack, parse
+from .telemetry import UNITY_TO_WORLD, Packet, pack, parse
 
 
 def matrix_to_quat(r):
@@ -87,7 +87,7 @@ class StandIn:
         self.time += h
 
     def datagram(self) -> bytes:
-        m = UNITY_TO_ARENA
+        m = UNITY_TO_WORLD
         jitter = self.noise * self.rng.standard_normal(3)
         sticks = self._sticks(0.0)
         roll, pitch, yaw = np.degrees(self.w)

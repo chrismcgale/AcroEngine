@@ -54,7 +54,7 @@ class Problem(ct.Structure):
 @cache
 def library(backend: str) -> ct.CDLL:
     source = HERE / ("kernel.cu" if backend == "gpu" else "host.cpp")
-    out = BUILD / f"libquadarena_{backend}.so"
+    out = BUILD / f"libacro_{backend}.so"
     newest = max(p.stat().st_mtime for p in (source, HERE / "core.h"))
     if not out.exists() or out.stat().st_mtime < newest:
         BUILD.mkdir(exist_ok=True)

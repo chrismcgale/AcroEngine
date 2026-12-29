@@ -1,4 +1,4 @@
-# quadArena
+# acro
 
 Which controller flies a small quadrotor faster and more reliably: geometric PD, LQR or linear MPC?
 This project answers the question in its own simulator. It runs thousands of gain sets for each
@@ -123,7 +123,7 @@ project does not test them.
 
 ## Simulation speed
 
-`src/quadarena/native/core.h` holds one trajectory: model, controller, limiter and metrics. The
+`src/acro/native/core.h` holds one trajectory: model, controller, limiter and metrics. The
 CUDA kernel and the C++ host build compile it. A separate NumPy version is the reference.
 
 One run of 6 m/s (747 control steps) for each trajectory, RTX 5070 Laptop GPU and Core Ultra 9
@@ -171,7 +171,7 @@ The studies need the GPU. Without a GPU, `sim.run(..., backend="cpu")` runs smal
 
 ## Liftoff
 
-`quadarena.liftoff` connects PD, LQR and MPC to the FPV simulator Liftoff on Linux (Proton). The
+`acro.liftoff` connects PD, LQR and MPC to the FPV simulator Liftoff on Linux (Proton). The
 controllers command collective thrust and body rate through a virtual radio. They are tested on a
 stand-in simulator. No result from Liftoff is in this repository yet.
 
@@ -189,15 +189,15 @@ Use it only offline in single player. Do not submit leaderboard times.
 
 ```sh
 uv sync --extra liftoff
-python -m quadarena.liftoff setup          # writes the telemetry file, keeps a backup
-python -m quadarena.liftoff listen         # sends nothing
-python -m quadarena.liftoff sweep          # moves the sticks with zero throttle
-python -m quadarena.liftoff fit out/liftoff/sweep-*.npz -o out/liftoff/sticks.json
-python -m quadarena.liftoff fly --pilot excite --model out/liftoff/sticks.json \
+python -m acro.liftoff setup          # writes the telemetry file, keeps a backup
+python -m acro.liftoff listen         # sends nothing
+python -m acro.liftoff sweep          # moves the sticks with zero throttle
+python -m acro.liftoff fit out/liftoff/sweep-*.npz -o out/liftoff/sticks.json
+python -m acro.liftoff fly --pilot excite --model out/liftoff/sticks.json \
     --seconds 250 --radius 80 --ceiling 40 --max-speed 30
-python -m quadarena.liftoff fit out/liftoff/sweep-*.npz out/liftoff/excite-*.npz
-python -m quadarena.liftoff fly --pilot lqr --model out/liftoff/model.json --traj hover
-python -m quadarena.liftoff sim --pilot mpc --traj eight    # stand-in, no game
+python -m acro.liftoff fit out/liftoff/sweep-*.npz out/liftoff/excite-*.npz
+python -m acro.liftoff fly --pilot lqr --model out/liftoff/model.json --traj hover
+python -m acro.liftoff sim --pilot mpc --traj eight    # stand-in, no game
 ```
 
 Fly in a level with no obstacles. The pilots know nothing about walls.
@@ -224,4 +224,4 @@ Fly in a level with no obstacles. The pilots know nothing about walls.
 
 Copyright 2026 Chris McGale.
 
-quadArena is available under the [Apache License, Version 2.0](LICENSE).
+acro is available under the [Apache License, Version 2.0](LICENSE).

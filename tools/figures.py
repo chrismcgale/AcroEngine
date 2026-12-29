@@ -10,8 +10,8 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from study import TEST_SEEDS, TUNE_SPEEDS
 from style import COLOUR, ERROR_MAP, GREY, NAME, plt, save
 
-from quadarena import reference, sim
-from quadarena.params import Quad
+from acro import reference, sim
+from acro.params import Quad
 
 QUAD = Quad()
 METHODS = sim.METHODS

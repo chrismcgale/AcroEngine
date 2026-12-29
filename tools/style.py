@@ -31,7 +31,7 @@ plt.rcParams.update(
         "legend.frameon": False,
         "figure.facecolor": "white",
         "savefig.bbox": "tight",
-        "svg.hashsalt": "quadarena",
+        "svg.hashsalt": "acro",
     }
 )
 

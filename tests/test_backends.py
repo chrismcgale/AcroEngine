@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from quadarena import sim
-from quadarena.native import binding
+from acro import sim
+from acro.native import binding
 
 # The second row of each method is aggressive: rotor limits act and some runs fail.
 THETAS = {

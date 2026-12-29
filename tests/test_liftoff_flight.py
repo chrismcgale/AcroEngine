@@ -3,15 +3,15 @@
 import numpy as np
 import pytest
 
-from quadarena.liftoff import pilot
-from quadarena.liftoff.excite import Excite
-from quadarena.liftoff.flight import Limits, fly
-from quadarena.liftoff.log import FlightLog, load
-from quadarena.liftoff.model import Model
-from quadarena.liftoff.path import Path
-from quadarena.liftoff.standin import StandIn, radio_tables
-from quadarena.liftoff.sysid import identify
-from quadarena.liftoff.telemetry import to_state
+from acro.liftoff import pilot
+from acro.liftoff.excite import Excite
+from acro.liftoff.flight import Limits, fly
+from acro.liftoff.log import FlightLog, load
+from acro.liftoff.model import Model
+from acro.liftoff.path import Path
+from acro.liftoff.standin import StandIn, radio_tables
+from acro.liftoff.sysid import identify
+from acro.liftoff.telemetry import to_state
 
 YAW = 0.7
 
@@ -82,7 +82,7 @@ def test_pilot_survives_the_guessed_model_and_noise(method):
 
 
 def test_sweep_gives_the_stick_tables():
-    from quadarena.liftoff.__main__ import sweep_commands
+    from acro.liftoff.__main__ import sweep_commands
 
     link = StandIn(truth())
     log, command, sent_at = FlightLog(), None, np.nan

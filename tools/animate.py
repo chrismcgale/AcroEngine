@@ -9,9 +9,9 @@ from matplotlib.collections import LineCollection
 from PIL import Image
 from style import COLOUR, GREY, NAME, plt
 
-from quadarena import sim
-from quadarena.model import rotation
-from quadarena.params import CONTROL_DT, Quad
+from acro import sim
+from acro.model import rotation
+from acro.params import CONTROL_DT, Quad
 
 QUAD = Quad()
 FPS = 20

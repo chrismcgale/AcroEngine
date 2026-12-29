@@ -1,6 +1,6 @@
 """Reference for a flight from the launch point: climb, hover, track, hover.
 
-The track is the figure-eight of the arena, scaled, placed at `height` above the launch point
+The track is the figure-eight of the simulation study, scaled, at `height` above the launch point
 and turned to the launch heading.
 """
 

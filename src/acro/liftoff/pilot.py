@@ -1,4 +1,4 @@
-"""The three arena controllers for a vehicle that takes collective thrust and body rates.
+"""The three controllers for a vehicle that takes collective thrust and body rates.
 
 A pilot maps (time, state) to (c, w): collective thrust per mass [m/s^2] and body rate [rad/s].
 This is the interface for each future pilot, including a learned gate policy.

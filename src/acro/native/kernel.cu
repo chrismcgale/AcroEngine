@@ -89,7 +89,7 @@ int run(const qa::Problem<T>* host, int batch, int n_refs, int n_winds, int slic
         dev.back(host->commands, pr.commands, b * (stride - 1) * 4);
     }
     if (dev.status != cudaSuccess)
-        std::fprintf(stderr, "quadarena CUDA: %s\n", cudaGetErrorString(dev.status));
+        std::fprintf(stderr, "acro CUDA: %s\n", cudaGetErrorString(dev.status));
     return static_cast<int>(dev.status);
 }
 

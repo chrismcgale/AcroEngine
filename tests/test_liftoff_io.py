@@ -9,8 +9,8 @@ import time
 import numpy as np
 import pytest
 
-from quadarena.liftoff import telemetry
-from quadarena.liftoff.pad import SAFE, VirtualRadio
+from acro.liftoff import telemetry
+from acro.liftoff.pad import SAFE, VirtualRadio
 
 
 def datagram(position=(1, 2, 3), attitude=(0, 0, 0, 1), velocity=(4, 5, 6), gyro=(90, 0, 0),
@@ -36,7 +36,7 @@ def test_parse_rejects_wrong_length(data):
 
 def test_frames_by_hand():
     state = telemetry.to_state(telemetry.parse(datagram()))
-    # Unity (right 1, up 2, forward 3) is arena (forward 3, left -1, up 2).
+    # Unity (right 1, up 2, forward 3) is world (forward 3, left -1, up 2).
     np.testing.assert_allclose(state.p, [3, -1, 2])
     np.testing.assert_allclose(state.v, [6, -4, 5])
     np.testing.assert_allclose(state.rot, np.eye(3), atol=1e-7)

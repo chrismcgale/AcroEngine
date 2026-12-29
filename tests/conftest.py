@@ -2,7 +2,7 @@ import shutil
 
 import pytest
 
-from quadarena.params import Quad
+from acro.params import Quad
 
 
 @pytest.fixture

@@ -4,8 +4,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from quadarena import model
-from quadarena.params import GRAVITY, Quad
+from acro import model
+from acro.params import GRAVITY, Quad
 
 FREE = replace(Quad(), drag=(0.0, 0.0, 0.0))
 

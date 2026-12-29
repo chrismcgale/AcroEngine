@@ -1,1 +1,0 @@
-"""Quadrotor controller arena."""

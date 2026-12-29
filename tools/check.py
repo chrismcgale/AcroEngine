@@ -10,8 +10,8 @@ import numpy as np
 from common import RESULTS, candidates, load_json, machine, save_json
 from study import CANDIDATES, TEST_SEEDS, TUNE_SEEDS, TUNE_SPEEDS, cross, run_all, tune_method
 
-from quadarena import design, sim
-from quadarena.params import Quad
+from acro import design, sim
+from acro.params import Quad
 
 QUAD = Quad()
 SEEDS = TEST_SEEDS

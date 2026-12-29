@@ -5,7 +5,7 @@ import pytest
 from scipy.linalg import solve_discrete_are
 from scipy.optimize import lsq_linear
 
-from quadarena import control, design, model, sim
+from acro import control, design, model, sim
 
 THETA = np.array([20.0, 4.0, 3.0, 0.8])
 PD = np.array([4.0, 0.9, 18.0, 0.8])

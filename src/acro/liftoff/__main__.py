@@ -1,4 +1,4 @@
-"""Command line: python -m quadarena.liftoff <command>. See the README section "Liftoff"."""
+"""Command line: python -m acro.liftoff <command>. See the README section "Liftoff"."""
 
 import argparse
 import json
@@ -177,7 +177,7 @@ def fit(args):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="python -m quadarena.liftoff", description=__doc__)
+    p = argparse.ArgumentParser(prog="python -m acro.liftoff", description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
 
     s = sub.add_parser("setup", help="write TelemetryConfiguration.json")
