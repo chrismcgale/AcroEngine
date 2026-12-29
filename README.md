@@ -1,4 +1,4 @@
-# acro
+# AcroEngine
 
 Which controller flies a small quadrotor faster and more reliably: geometric PD, LQR or linear MPC?
 This project answers the question in its own simulator. It runs thousands of gain sets for each
