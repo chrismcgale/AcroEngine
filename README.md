@@ -192,7 +192,9 @@ uv sync --extra liftoff
 python -m quadarena.liftoff setup          # writes the telemetry file, keeps a backup
 python -m quadarena.liftoff listen         # sends nothing
 python -m quadarena.liftoff sweep          # moves the sticks with zero throttle
-python -m quadarena.liftoff fly --pilot excite --seconds 200 --radius 80 --ceiling 40 --max-speed 30
+python -m quadarena.liftoff fit out/liftoff/sweep-*.npz -o out/liftoff/sticks.json
+python -m quadarena.liftoff fly --pilot excite --model out/liftoff/sticks.json \
+    --seconds 250 --radius 80 --ceiling 40 --max-speed 30
 python -m quadarena.liftoff fit out/liftoff/sweep-*.npz out/liftoff/excite-*.npz
 python -m quadarena.liftoff fly --pilot lqr --model out/liftoff/model.json --traj hover
 python -m quadarena.liftoff sim --pilot mpc --traj eight    # stand-in, no game

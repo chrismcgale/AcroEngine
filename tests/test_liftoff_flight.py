@@ -81,6 +81,23 @@ def test_pilot_survives_the_guessed_model_and_noise(method):
     assert reason == "done" and rms < 0.6
 
 
+def test_sweep_gives_the_stick_tables():
+    from quadarena.liftoff.__main__ import sweep_commands
+
+    link = StandIn(truth())
+    log, command, sent_at = FlightLog(), None, np.nan
+    for _, value in sweep_commands():
+        log.add(*link.read(), cmd=command, cmd_time=sent_at)
+        command, sent_at = value, link.now()
+        link.send(command)
+    model, report = identify([log.arrays()])
+    assert "flight" in report  # the drone stayed on the ground
+    assert model.command_delay == pytest.approx(truth().command_delay, abs=0.011)
+    x = np.linspace(-0.9, 0.9, 19)
+    for i in (1, 2, 3):
+        np.testing.assert_allclose(model.stick(i, x), truth().stick(i, x), atol=0.03)
+
+
 def test_command_table_inverse():
     model = Model(tables=radio_tables())
     for i in range(1, 4):

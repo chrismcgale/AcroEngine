@@ -44,7 +44,9 @@ class LiveLink:
         return self.receiver.wait(self.stale)
 
     def send(self, command) -> None:
-        self.radio.send(*command)
+        # After a signal the radio is already closed, and closed means zero throttle.
+        if not self.radio.closed:
+            self.radio.send(*command)
 
     def now(self) -> float:
         return time.monotonic()
