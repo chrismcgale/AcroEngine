@@ -124,7 +124,8 @@ def arena():
             where = np.array([result.states[i, fail[i], :3] for i in np.nonzero(lost)[0]])
             points = camera(where.reshape(-1, 3))
             crosses[method].set_data(points[:, 0], points[:, 1])
-            labels[method].set_text(f"{NAME[method]}: {count - lost.sum()}/{count} passed")
+            word = "passed" if k == end else "on track"
+            labels[method].set_text(f"{NAME[method]}: {count - lost.sum()}/{count} {word}")
         clock.set_text(f"t = {k * CONTROL_DT:.1f} s")
         frames.append(grab(figure))
     plt.close(figure)
