@@ -1,16 +1,20 @@
-"""Check the ADMM iteration count, the single precision and the paired stability."""
+"""Check the ADMM iterations, single precision, paired stability, error sources and the tuning.
+
+The second draw repeats the tuning with another set of candidates. The difference shows how much
+of a result comes from the search and not from the method.
+"""
 
 from dataclasses import replace
 
 import numpy as np
 from common import RESULTS, candidates, load_json, machine, save_json
-from study import TUNE_SEEDS, TUNE_SPEEDS, cross, run_all
+from study import CANDIDATES, TEST_SEEDS, TUNE_SEEDS, TUNE_SPEEDS, cross, run_all, tune_method
 
 from quadarena import design, sim
 from quadarena.params import Quad
 
 QUAD = Quad()
-SEEDS = tuple(range(100, 130))
+SEEDS = TEST_SEEDS
 
 
 def retuned(method, tuned):
@@ -54,7 +58,35 @@ def error_sources(tuned, speed=4.0):
     return out
 
 
-def rate_weight(speed=4.0, count=2048):
+def second_draw(seed=2):
+    """Tune again with other candidates, then test each selected set on the test seeds."""
+    sc = sim.scenarios(QUAD, TUNE_SPEEDS, TUNE_SEEDS)
+    out = {"candidates": CANDIDATES, "sobol_seed": seed, "methods": {}}
+    for method in sim.METHODS:
+        entry, _ = tune_method(method, candidates(method, CANDIDATES, seed), sc)
+        gains, test_sc, ref, wind = retuned(method, {"methods": {method: entry}})
+        rms = sim.run(QUAD, gains, test_sc, ref, wind).rms.reshape(-1, len(SEEDS))
+        ok = np.isfinite(rms)
+        out["methods"][method] = {
+            "speeds": [v for v, b in zip(TUNE_SPEEDS, entry["best"], strict=True) if b],
+            "success": [float(o.mean()) for o in ok],
+            "rms_median": [float(np.median(r[o])) if o.any() else None
+                           for r, o in zip(rms, ok, strict=True)],
+        }  # fmt: skip
+        print("second draw", method, out["methods"][method]["success"], flush=True)
+    return out
+
+
+def stiffness(tuned, speed=4.0):
+    """Static horizontal stiffness [1/s^2] of the tuned PD and LQR gains."""
+    row = TUNE_SPEEDS.index(speed)
+    pd = tuned["methods"]["pd"]["best"][row]["theta"][0] ** 2
+    theta = np.array([tuned["methods"]["lqr"]["best"][row]["theta"]])
+    lqr = design.position_stiffness(QUAD, design.lqr(QUAD, theta)[0][0])
+    return {"pd": [pd, pd], "lqr": lqr.tolist()}
+
+
+def rate_weight(speed=4.0, count=4096):
     """Does a fifth LQR number help? Best screen error for other body-rate weights."""
     sc = sim.scenarios(QUAD, [speed], TUNE_SEEDS)
     out, fixed = {}, design.RATE_WEIGHT
@@ -89,6 +121,8 @@ def main():
         "lqr_only": (lqr & ~mpc).sum(1).tolist(),
     }
     record["error_sources_4_m_s"] = error_sources(tuned)
+    record["stiffness_4_m_s"] = stiffness(tuned)
+    record["second_draw"] = second_draw()
     record["lqr_best_rms_for_rate_weight"] = rate_weight()
     save_json("check.json", record)
     print(record)

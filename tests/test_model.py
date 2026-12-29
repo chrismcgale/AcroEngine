@@ -85,3 +85,15 @@ def test_mixer_signs():
     assert np.all(mix[1, left] > 0) and np.all(mix[1, right] < 0)
     front = [0, 2]
     assert np.all(mix[2, front] < 0)
+
+
+def test_mixer_is_the_torque_of_the_rotor_positions():
+    """tau = sum r x f, with yaw reaction +k f for a clockwise rotor (z up)."""
+    quad = Quad()
+    a = quad.arm / np.sqrt(2)
+    # front-left, rear-right, front-right, rear-left (x forward, y left)
+    positions = np.array([[a, a, 0], [-a, -a, 0], [a, -a, 0], [-a, a, 0]])
+    spin = np.array([1, 1, -1, -1])
+    for i in range(4):
+        torque = np.cross(positions[i], [0, 0, 1.0]) + [0, 0, spin[i] * quad.yaw_coeff]
+        np.testing.assert_allclose(quad.mixer()[:, i], [1.0, *torque], atol=1e-15)

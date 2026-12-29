@@ -110,7 +110,8 @@ def run_numpy(
             on_limit = (f <= quad.thrust_min + 1e-4) | (f >= quad.thrust_max - 1e-4)
             saturated += np.where(active, on_limit.mean(-1), 0)
             done += active
-            max_err = np.where(active, np.fmax(max_err, err), max_err)
+            worst = np.where(np.isfinite(err), err, np.inf)  # a state that is not finite
+            max_err = np.where(active, np.maximum(max_err, worst), max_err)
             scored = active & (k + 1 >= ramp)
             square += np.where(scored, err**2, 0)
             count += scored
@@ -118,7 +119,7 @@ def run_numpy(
             fail[failed] = k + 1
             x[failed] = np.nan_to_num(x[failed])
             if trace:
-                commands[:, k] = f
+                commands[:, k] = np.where(active[:, None], f, 0)  # as the native code
         if trace:
             states[:, k + 1] = x
     rms = np.where(fail < 0, np.sqrt(square / np.maximum(count, 1)), np.inf)

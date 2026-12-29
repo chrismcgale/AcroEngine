@@ -84,6 +84,19 @@ def lqr(quad: Quad, thetas: np.ndarray):
     return np.linalg.solve(r + b.T @ p @ b, b.T @ p @ a), p
 
 
+def position_stiffness(quad: Quad, gain: np.ndarray) -> np.ndarray:
+    """Static horizontal stiffness (x, y) [1/s^2] of one LQR gain (4, 12) at hover.
+
+    A constant disturbance acceleration d holds a tilt d / g. The torque must then be zero,
+    thus w_p e + w_theta d / g = 0, where w is a torque row of the mixer times K. The offset
+    is e = d / k. The same quantity for the PD controller is its position frequency squared.
+    """
+    torque = quad.mixer() @ gain
+    x = GRAVITY * torque[2, 0] / torque[2, 7]
+    y = -GRAVITY * torque[1, 1] / torque[1, 6]
+    return np.array([x, y])
+
+
 def mpc_cache(quad: Quad, thetas: np.ndarray, horizon: int = HORIZON):
     """Riccati recursion for ADMM with penalty rho (TinyMPC, Nguyen et al., ICRA 2024).
 

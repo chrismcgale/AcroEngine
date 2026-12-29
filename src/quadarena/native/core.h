@@ -388,7 +388,7 @@ QA_FN void run_one(const Problem<T>& pr, int traj) {
             on_limit += cmd[i] <= veh.f_min + T(1e-4) || cmd[i] >= veh.f_max - T(1e-4);
         saturated += T(on_limit) / 4;
         ++done;
-        max_err = fmax(max_err, err);
+        max_err = fmax(max_err, isfinite(err) ? err : T(INFINITY));  // fmax drops NaN
         if (k + 1 >= c.ramp_steps) {
             square += err * err;
             ++count;

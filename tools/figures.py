@@ -7,7 +7,7 @@ from common import load_json
 from matplotlib.colors import LogNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
-from study import TUNE_SPEEDS
+from study import TEST_SEEDS, TUNE_SPEEDS
 from style import COLOUR, ERROR_MAP, GREY, NAME, plt, save
 
 from quadarena import reference, sim
@@ -33,12 +33,20 @@ def speed():
             entry = test[method][key]
             v = np.array(entry["speeds"])
             axes[0].plot(v, entry["success"], style, color=COLOUR[method], marker=marker, ms=3)
-            err = np.array([np.nan if e is None else e for e in entry["rms_median"]]) * 100
+            # A median of the few runs that survive says little, thus show it from 50 % success.
+            err = np.array(
+                [
+                    e if s >= 0.5 else np.nan
+                    for e, s in zip(entry["rms_median"], entry["success"], strict=True)
+                ],
+                float,
+            )
+            err *= 100
             axes[1].plot(v, err, style, color=COLOUR[method], marker=marker, ms=3)
     axes[0].set(xlabel="peak reference speed [m/s]", ylabel="share of runs that succeed",
                 ylim=(-0.03, 1.03), title="(a) success")  # fmt: skip
     axes[1].set(xlabel="peak reference speed [m/s]", ylabel="median RMS error [cm]", yscale="log",
-                title="(b) error of the runs that succeed")  # fmt: skip
+                title="(b) error, where at least half succeed")  # fmt: skip
     for ax in axes:
         ax.set_xlim(2.8, 8.1)
         ax.axvline(reference_limit(), color="black", ls=":", lw=0.9)
@@ -87,7 +95,7 @@ def stability():
         axes[0].plot(TUNE_SPEEDS, np.array(tuned[method]["stable_share"]) * 100,
                      marker="o", ms=3, color=COLOUR[method])  # fmt: skip
     axes[0].set(xlabel="peak reference speed [m/s]", ylabel="gain sets that fly [%]",
-                title="(a) share of 4096 gain sets", ylim=(0, None))  # fmt: skip
+                title="(a) share of 16384 gain sets", ylim=(0, None))  # fmt: skip
     v = np.array(paired["speeds"])
     axes[1].plot(v, paired["mpc_only"], marker="o", ms=3, color=COLOUR["mpc"])
     axes[1].plot(v, paired["lqr_only"], marker="o", ms=3, color=COLOUR["lqr"])
@@ -97,7 +105,12 @@ def stability():
     save(figure, "stability.svg")
 
 
-def flights(speed_value, seeds=tuple(range(100, 130))):
+def one_lap(samples=400):
+    """The closed track, one time. The reference table also holds the ramp on the same curve."""
+    return reference.path(np.linspace(0, 2 * np.pi, samples))[0]
+
+
+def flights(speed_value, seeds=TEST_SEEDS[:30]):
     """Retuned gains of each method at one tuning speed, on the test seeds, with traces."""
     tuned = load_json("tune.json")["methods"]
     sc = sim.scenarios(QUAD, [speed_value], seeds)
@@ -116,6 +129,7 @@ def paths():
     for column, speed_value in enumerate(speeds):
         sc, out = flights(speed_value)
         goal = sc.refs[0, :, :3]
+        lap = one_lap()
         for row, method in enumerate(METHODS):
             ax, result = axes[row, column], out[method]
             for i, fail in enumerate(result.fail_step):
@@ -124,7 +138,7 @@ def paths():
                 ax.plot(path[:, 0], path[:, 1], color=COLOUR[method], lw=0.5, alpha=0.35)
                 if fail >= 0:
                     ax.plot(*path[-1, :2], "x", color="black", ms=3, mew=0.7)
-            ax.plot(goal[:, 0], goal[:, 1], "k--", lw=0.7)
+            ax.plot(lap[:, 0], lap[:, 1], "k--", lw=0.7)
             ok = int((result.fail_step < 0).sum())
             ax.set_title(f"{NAME[method]}, {speed_value:g} m/s: {ok}/{len(result.rms)}",
                          color=COLOUR[method])  # fmt: skip

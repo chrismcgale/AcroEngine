@@ -25,9 +25,11 @@ def main():
     record = {"speed": SPEED, "control_steps": int(sc.steps[0]), "cpu_threads": binding.CPU_THREADS,
               "machine_start": machine(), "methods": {}}  # fmt: skip
     for method in sim.METHODS:
-        # Only gain sets that fly the whole run, so each trajectory does the same work.
+        # Only gain sets that fly the whole run with margin in single and in double precision, so
+        # each trajectory does the same work. Some gain sets are chaotic and the two differ.
         gains = sim.make_gains(QUAD, method, candidates(method, 2048))
-        good = np.nonzero(sim.run(QUAD, gains, sc).fail_step < 0)[0]
+        good = np.nonzero(sim.run(QUAD, gains, sc).max_err < 0.5)[0][:256]
+        good = good[sim.run(QUAD, gains.take(good), sc, backend="cpu").max_err < 0.5]
         entry = {}
         for backend, batch in BATCHES[method].items():
             part = gains.take(good[np.arange(batch) % len(good)])
@@ -36,7 +38,7 @@ def main():
                 start = time.perf_counter()
                 result = sim.run(QUAD, part, sc, backend=backend)
                 seconds.append(time.perf_counter() - start)
-            assert (result.fail_step < 0).all()
+            assert (result.fail_step < 0).all(), (method, backend, (result.fail_step >= 0).sum())
             median = float(np.median(seconds))
             entry[backend] = {
                 "trajectories": batch,

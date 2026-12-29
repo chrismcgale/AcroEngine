@@ -4,31 +4,33 @@ Which controller flies a small quadrotor faster and more reliably: geometric PD,
 This project answers the question in its own simulator. It runs thousands of gain sets for each
 controller on a GPU, then tests the selected gains on wind that the tuning did not see.
 
-![Ninety quadrotors fly one figure-eight track. Blue ones leave it and drop out; orange and green
-ones mostly finish.](docs/images/arena.webp)
+![Three panels, one for each controller, with 30 quadrotors on a figure-eight track. A cross
+marks each quadrotor that leaves the track.](docs/images/arena.webp)
 
-The peak reference speed is 7.5 m/s. Each method flies 30 wind seeds with the gains that the tuning
-selected for this speed. A cross marks the place where a drone is 1 m from the reference. The
-counter gives the seeds that have not failed.
+The peak reference speed is 7.5 m/s. Each controller flies the same 30 wind seeds with the gains
+that the tuning selected for this speed. The animation runs at real speed.
 
 ## Results
 
-Retuned gains, 30 test seeds for each speed. "Error" is the median RMS position error of the runs
-that succeed.
+Gains tuned for each speed, 200 test seeds for each speed. A cell gives the share of runs that
+succeed and the median RMS position error of those runs.
 
 | peak speed | geometric PD | LQR | linear MPC |
 |---|---|---|---|
-| 6 m/s | 30/30, 1.3 cm | 30/30, 3.8 cm | 30/30, 4.1 cm |
-| 7 m/s | 28/30, 5.2 cm | 30/30, 9.2 cm | 27/30, 8.9 cm |
-| 7.25 m/s | 27/30, 16 cm | 30/30, 15 cm | 30/30, 15 cm |
-| 7.5 m/s | 2/30, 55 cm | 25/30, 28 cm | 28/30, 23 cm |
+| 6 m/s | 100.0 %, 1.5 cm | 100.0 %, 3.9 cm | 100.0 %, 3.8 cm |
+| 7 m/s | 98.0 %, 4.9 cm | 100.0 %, 9.8 cm | 100.0 %, 9.4 cm |
+| 7.25 m/s | 98.0 %, 18 cm | 99.5 %, 15 cm | 100.0 %, 15 cm |
+| 7.5 m/s | 41.0 %, 49 cm | 94.0 %, 43 cm | 98.5 %, 26 cm |
 
 - Up to 6.5 m/s, geometric PD has about one third of the error of the other two.
-- At 7.5 m/s the reference needs more than the 4 N rotor limit. LQR and MPC stay inside 1 m in most
-  runs. Geometric PD does not.
-- With the same weights, MPC flies some gain sets that LQR cannot fly, mostly above 7 m/s. The
+- Above 7.25 m/s the reference needs more than the 4 N rotor limit. At 7.5 m/s, LQR and MPC stay
+  inside 1 m in most runs and geometric PD does not.
+- With the same weights, MPC flies some gain sets that LQR cannot fly, mostly at 7 to 7.5 m/s. The
   opposite also occurs, mostly at 6 m/s.
-- These results apply to this vehicle, track, wind and set of four tuning numbers.
+- A second tuning with other candidates changes a success share by 4 points or less. The exception
+  is PD at 7.5 m/s (27 % and 41 %). A median error changes by up to 31 %.
+- These results apply to this vehicle, track, wind and set of four tuning numbers. The simulation
+  has no sensor noise and no delay, thus it does not show how robust the high gains are.
 
 ## Model
 
@@ -53,64 +55,70 @@ delay, integral action, a preview of the reference, or a model of drag, wind or 
 
 | method | law | four tuning numbers |
 |---|---|---|
-| geometric PD | SE(3) tracking [1] | frequency and damping of position and attitude |
+| geometric PD | SE(3) tracking [1], simplified (see below) | frequency and damping of position and attitude |
 | LQR | linear model at hover, rotor thrust inputs [2] | weights: position, velocity, attitude, thrust |
 | linear MPC | the LQR cost and model, rotor limits, 0.3 s horizon [3, 4] | the same four weights |
 
+The PD law takes the body rate reference from the track, not from its own desired attitude. It has
+no angular acceleration term.
+
 PD and LQR commands go through one rotor limiter, which keeps roll and pitch first and reduces yaw
 first [5]. MPC keeps the rotor limits in its own problem. If no limit is active, MPC and LQR give
-the same command. A test makes sure of this.
+the same command. A test makes sure of this for one gain set.
 
 ## Equal tuning effort
 
 For each method and each speed:
 
-1. 4096 points of one Sobol sequence, on a log scale over fixed ranges, on 2 wind seeds.
-2. The best 128 points again, on 16 wind seeds. The most successful set wins, then the smallest
+1. 16384 points of one Sobol sequence, on a log scale over fixed ranges, on 2 wind seeds.
+2. The best 256 points again, on 64 wind seeds. The most successful set wins, then the smallest
    error.
-3. A test of the winner on 30 other wind seeds.
+3. A test of the winner on 200 other wind seeds.
 
-The second step is necessary. The best of 4096 sets on 2 seeds is often a lucky set, and it fails on
-new wind. The ranges are in `tools/common.py`. Some winners are near a range end (attitude weight,
-thrust weight), so a wider range can change the numbers a little.
+The second step is necessary. The best sets on 2 seeds are often lucky, and they fail on new wind.
+The ranges are in `tools/common.py`. Some LQR and MPC winners are near the low end of a weight
+range.
 
 ## Speed sweep
 
 ![Two plots against peak speed: share of runs that succeed, and median error.](docs/images/speed.svg)
 
-A gain set that is tuned at 6 m/s holds to 6.25 m/s for all methods, then fails quickly. Thus the
-high speeds in the table need gains for that speed.
+A gain set that is tuned at 6 m/s fails quickly above this speed. At 6.5 m/s it succeeds in 95 %
+of the runs for PD, 52 % for LQR and 22 % for MPC. Thus the high speeds need their own gains.
 
 ![Nine top views of the flown paths: three methods at 4, 6 and 7.5 m/s.](docs/images/paths.png)
 
-The same 30 test seeds, with retuned gains.
+The first 30 test seeds, with the gains for each speed. A cross marks the place where a run fails.
 
 ## Which gain sets fly
 
-![Three maps of RMS error over two tuning numbers fill in, one cell at a time.](docs/images/gainmap.webp)
+![Three maps of RMS error over two tuning numbers, one frame for each speed. The coloured area
+shrinks as the speed increases.](docs/images/gainmap.webp)
 
-Each map has 128 by 128 gain sets at 6 m/s on 2 wind seeds. The other two numbers have their tuned
-values. White cells in the animation are not yet shown. The axes of PD and of LQR or MPC are
-different, so do not compare the areas of PD with the others.
+Each map has 128 by 128 gain sets on 2 wind seeds. A set flies if both runs succeed. The other two
+numbers keep the values that the tuning selected at 6 m/s. The PD axes differ from the LQR and MPC
+axes, so do not compare the PD area with the others.
 
 ![Share of gain sets that fly against speed, and gain sets where only one of LQR and MPC flies.](docs/images/stability.svg)
 
-The share of stable sets depends on the ranges. The comparison of LQR and MPC is direct, because
-both use the same 4096 weight sets.
+The share of sets that fly depends on the ranges. The comparison of LQR and MPC is direct, because
+both use the same 16384 weight sets.
 
 ## Why PD has a smaller error
 
-The error comes from drag, which no controller models. Mean RMS error at 4 m/s over 30 seeds:
+The error comes mostly from drag, which no controller models. Mean RMS error at 4 m/s over 200
+seeds:
 
 | case | geometric PD | LQR | linear MPC |
 |---|---|---|---|
-| drag and wind | 0.84 cm | 2.31 cm | 2.28 cm |
-| drag, no wind | 0.56 cm | 1.72 cm | 1.71 cm |
+| drag and wind | 0.76 cm | 2.22 cm | 2.23 cm |
+| drag, no wind | 0.52 cm | 1.72 cm | 1.73 cm |
 | no drag | 0.03 cm | 0.06 cm | 0.06 cm |
 
-PD sets its position and attitude loops independently. LQR derives both from one quadratic cost, and
-its gains are a smaller family. A fifth LQR number (the body rate weight) does not decrease the
-error floor in a search of 2048 sets. An integrator or a drag model can change this comparison. This
+The tuned PD controller is stiffer. A steady horizontal force of 1 m/s² moves it by 0.5 cm, against
+1.8 to 1.9 cm for LQR (200 against 53 to 56 s⁻²). The tuning did not find an LQR weight set that is
+as stiff and also flies well. A fifth LQR number (the body rate weight) does not decrease the best
+error in a search of 4096 sets. An integrator or a drag model can change this comparison. This
 project does not test them.
 
 ## Simulation speed
@@ -118,19 +126,19 @@ project does not test them.
 `src/quadarena/native/core.h` holds one trajectory: model, controller, limiter and metrics. The
 CUDA kernel and the C++ host build compile it. A separate NumPy version is the reference.
 
-One run of 6 m/s (685 control steps) for each trajectory, RTX 5070 Laptop GPU and Core Ultra 9
-285H. Other work loaded the machine (load 17 to 19 on 16 cores). Thus the CPU numbers are low and
-only approximate.
+One run of 6 m/s (747 control steps) for each trajectory, RTX 5070 Laptop GPU and Core Ultra 9
+285H. Other work ran on the machine (load 2 to 6 on 16 cores). Thus the numbers are approximate.
 
 | trajectories per second | NumPy | C++, 4 threads | CUDA |
 |---|---|---|---|
-| geometric PD | 36 | 2,200 | 510,000 |
-| LQR | 56 | 2,000 | 530,000 |
-| linear MPC | 1.2 | 41 | 940 |
+| geometric PD | 220 | 11,000 | 800,000 |
+| LQR | 230 | 9,700 | 690,000 |
+| linear MPC | 2.0 | 120 | 960 |
 
-MPC costs much more: each step does 20 ADMM iterations over 30 horizon steps. Against 100
-iterations, 3 of 240 test runs change between success and failure. The GPU runs in single
-precision. Against double precision, 1 of 240 test runs changes (PD).
+MPC costs much more: each step does 20 ADMM iterations over 30 horizon steps. With 100 iterations
+in place of 20, 1 of 1600 test runs changes between success and failure. The GPU runs in single
+precision. Against double precision, none of the 4800 test runs changes. A few gain sets near the
+stability limit give different results in the two precisions.
 
 ## Tests
 
@@ -139,6 +147,9 @@ precision. Against double precision, 1 of 240 test runs changes (PD).
 - Reference: finite differences of position, velocity, acceleration and attitude.
 - Riccati solver: `scipy.linalg.solve_discrete_are`.
 - MPC: the same problem solved by bounded least squares (BVLS).
+- Closed loop: recovery from an offset and a tilt, and the offset in a steady wind against the
+  linear stiffness.
+- Stored results: the README table and the stored gains agree with the code.
 - C++ and CUDA: the NumPy trajectories, with active limits and failed runs.
 
 ## Run

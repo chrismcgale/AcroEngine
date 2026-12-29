@@ -30,9 +30,22 @@ def both(quad, method, backend, dtype):
 def check(oracle, native, atol, max_steps=None):
     np.testing.assert_array_equal(oracle.fail_step >= 0, native.fail_step >= 0)
     ok = oracle.fail_step < 0
+    assert ok.any(), "no run succeeds, thus the comparison is empty"
+    assert oracle.saturation.max() > 0, "no rotor limit is active"
+    np.testing.assert_allclose(native.commands[ok], oracle.commands[ok], atol=atol * 100)
+    np.testing.assert_allclose(native.max_err[ok], oracle.max_err[ok], atol=atol * 10)
     np.testing.assert_allclose(native.rms[ok], oracle.rms[ok], atol=atol)
     np.testing.assert_allclose(native.states[ok], oracle.states[ok], atol=atol * 100)
     np.testing.assert_allclose(native.saturation[ok], oracle.saturation[ok], atol=0.01)
+
+
+def test_the_cases_include_failed_runs(quad):
+    """The comparisons must cover both outcomes."""
+    failed = []
+    for method in sim.METHODS:
+        oracle, _ = both(quad, method, "cpu", np.float64)
+        failed.append((oracle.fail_step >= 0).any())
+    assert any(failed)
 
 
 @pytest.mark.parametrize("method", sim.METHODS)
@@ -50,3 +63,13 @@ def test_gpu_double_matches_numpy(quad, method):
 @pytest.mark.parametrize("method", sim.METHODS)
 def test_gpu_float_matches_numpy(quad, method):
     check(*both(quad, method, "gpu", np.float32), atol=1e-3)
+
+
+@pytest.mark.parametrize("backend", ["numpy", "cpu"])
+def test_a_run_that_diverges_to_nan_has_an_infinite_maximum_error(quad, backend):
+    sc = sim.scenarios(quad, [3.0], [0])
+    gains = sim.make_gains(quad, "pd", np.array([[1e200, 1.0, 1e200, 1.0]]))
+    with np.errstate(all="ignore"):
+        result = sim.run(quad, gains, sc, backend=backend)
+    assert result.fail_step[0] > 0
+    assert result.max_err[0] == np.inf

@@ -24,10 +24,18 @@ ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory
 ## Gotchas
 - A change of a model or controller equation goes into both NumPy and `core.h`.
 - The priority limiter is for PD and LQR. MPC has box limits in its problem.
-- Selection on 2 wind seeds gives fragile gains. Keep the second stage.
+- Selection on 2 wind seeds gives fragile gains. Keep the second stage with 64 seeds. With 16 seeds
+  the selected gains failed up to 8 % of new runs at low speed.
+- A screen that drops every set with one failed seed lost all PD sets at 7.5 m/s. `study.rank`
+  orders by successful runs, then error.
+- Some gain sets are chaotic: single and double precision give different outcomes.
+- `tests/test_results.py` fails if the README table or the stored gains do not agree with the code.
 - Wind acts only through drag.
 - Numbers in the README come from `docs/results`. Run the study again after a change.
 
 ## Changelog and decisions
+- Review: 16384 candidates over wider ranges, 256 sets x 64 seeds, 200 test seeds. The maximum error
+  of a run that becomes NaN is now infinite (`fmax` dropped the NaN). NumPy command traces are zero
+  after the end of a run, as in the native code.
 - MPC uses the LQR cost as terminal cost, thus it equals LQR if no limit is active.
 - No controller gets a preview, an integrator or a drag model: equal information.

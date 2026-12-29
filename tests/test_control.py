@@ -89,3 +89,40 @@ def test_mpc_equals_lqr_without_active_limits(quad):
     }
     assert results["lqr"].saturation[0] == 0
     np.testing.assert_allclose(results["mpc"].states, results["lqr"].states, atol=1e-5)
+
+
+@pytest.mark.parametrize("method", sim.METHODS)
+def test_recovery_from_an_offset_and_a_tilt_in_the_nonlinear_model(quad, method):
+    """A sign error in a feedback term makes this diverge."""
+    sc = sim.scenarios(quad, [3.0], [0])
+    ref = sc.refs[:1, 0]
+    x = sim.initial_state(quad, ref)
+    x[0, model.P] += [0.3, -0.2, 0.15]
+    x[0, model.Q] = [np.cos(0.15), 0.6 * np.sin(0.15), -0.8 * np.sin(0.15), 0.0]
+    gains = sim.make_gains(quad, method, (PD if method == "pd" else THETA)[None])
+    a, b = design.linear_model(quad)
+    z = np.zeros((1, design.HORIZON, 4))
+    y = z.copy()
+    for _ in range(600):
+        if method == "pd":
+            f = control.pd(quad, gains.arrays[0], x, ref)
+        elif method == "lqr":
+            f = control.lqr(quad, gains.arrays[0], x, ref)
+        else:
+            f = control.mpc(quad, gains.arrays, a, b, x, ref, z, y)
+        x = model.step(quad, x, f, np.zeros((1, 3)))
+    np.testing.assert_allclose(control.error_state(x, ref)[0], 0, atol=2e-2)
+
+
+def test_lqr_stiffness_predicts_the_offset_in_a_steady_wind(quad):
+    """The linear formula against the offset of the nonlinear closed loop."""
+    sc = sim.scenarios(quad, [3.0], [0])
+    ref = sc.refs[:1, 0]
+    gains = sim.make_gains(quad, "lqr", THETA[None])
+    wind = np.array([[1.0, -1.0, 0.0]])
+    x = sim.initial_state(quad, ref)
+    for _ in range(2000):
+        x = model.step(quad, x, control.lqr(quad, gains.arrays[0], x, ref), wind)
+    acceleration = np.array(quad.drag[:2]) * wind[0, :2] / quad.mass
+    predicted = acceleration / design.position_stiffness(quad, gains.arrays[0][0])
+    np.testing.assert_allclose(x[0, :2] - ref[0, :2], predicted, rtol=0.03)
