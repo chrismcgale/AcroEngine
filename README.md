@@ -172,31 +172,50 @@ The studies need the GPU. Without a GPU, `sim.run(..., backend="cpu")` runs smal
 ## Liftoff
 
 `acro.liftoff` connects PD, LQR and MPC to the FPV simulator Liftoff on Linux (Proton). The
-controllers command collective thrust and body rate through a virtual radio. They are tested on a
-stand-in simulator. No result from Liftoff is in this repository yet.
+controllers command collective thrust and body rate through a virtual radio.
+
+### Results in Liftoff
+
+RMS position error after the climb. One flight for each cell. Liftoff 2.0.2, empty level "The
+Drawing Board", figure-eight of 6 m by 3 m, one lap, model from one excitation flight of 100 s.
+The gains are not tuned, thus this table does not rank the methods.
+
+| peak speed | geometric PD | LQR | linear MPC |
+|---|---|---|---|
+| 2 m/s | 0.8 cm | 0.8 cm | 2.8 cm |
+| 5 m/s | 11 cm | 4.1 cm | 6.4 cm |
+| 8 m/s | 16 cm | stopped, 6.4 cm with a higher tilt limit | stopped, also with a higher tilt limit |
+
+At 8 m/s the reference needs 69 degrees of tilt. The first limit was 75 degrees and the second
+was 88 degrees. The controllers get the game telemetry (position, velocity, attitude, body rate),
+not a camera image.
+
+### Parts
 
 - Telemetry: one UDP datagram for each frame, configured by `TelemetryConfiguration.json`.
 - Input: a uinput device with the identity and axis order of a Radiomaster Pocket.
-- Safety: zero throttle on each exit, on a signal, after 0.2 s without a command and on lost
-  telemetry. The flight also stops if the game loses the focus, if the sticks in the game do not
-  agree with the commands, or if the drone leaves the limits.
+- Safety: zero throttle on each exit, on a signal, after 0.2 s without a command and after 0.4 s
+  without telemetry. The flight also stops if the game loses the focus, if the sticks in the game
+  do not agree with the commands, or if the drone leaves the limits.
 - Identification (`sysid.py`): stick curves, delays, body-rate curves and lag, thrust curve, lag
   and drag from flight logs.
 - Controllers (`pilot.py`): each one gets the state predicted over the identified delay. LQR and
   MPC have the actuator lags in their state.
+- Stand-in simulator (`standin.py`): the same loop without the game, for the tests.
 
 Use it only offline in single player. Do not submit leaderboard times.
+
+Caution: when the virtual radio disconnects, Liftoff reads mid throttle and the drone climbs.
+`fly` holds zero throttle after a flight. Pause the game before you stop it.
 
 ```sh
 uv sync --extra liftoff
 python -m acro.liftoff setup          # writes the telemetry file, keeps a backup
 python -m acro.liftoff listen         # sends nothing
-python -m acro.liftoff sweep          # moves the sticks with zero throttle
-python -m acro.liftoff fit out/liftoff/sweep-*.npz -o out/liftoff/sticks.json
-python -m acro.liftoff fly --pilot excite --model out/liftoff/sticks.json \
-    --seconds 250 --radius 80 --ceiling 40 --max-speed 30
-python -m acro.liftoff fit out/liftoff/sweep-*.npz out/liftoff/excite-*.npz
-python -m acro.liftoff fly --pilot lqr --model out/liftoff/model.json --traj hover
+python -m acro.liftoff sweep          # short stick pulses, for the binding check
+python -m acro.liftoff fly --pilot excite --seconds 120 --radius 90 --ceiling 45 --max-speed 32
+python -m acro.liftoff fit out/liftoff/excite-*.npz
+python -m acro.liftoff fly --pilot lqr --model out/liftoff/model.json --traj eight
 python -m acro.liftoff sim --pilot mpc --traj eight    # stand-in, no game
 ```
 

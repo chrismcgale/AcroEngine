@@ -33,7 +33,7 @@ def game_focused() -> bool:
 
 class LiveLink:
     def __init__(self, port: int = PORT, radio: bool = True, focus: bool = True,
-                 stale: float = 0.15):
+                 stale: float = 0.4):
         self.receiver = Receiver(port)
         self.radio = VirtualRadio() if radio else None
         self.focus = focus

@@ -5,6 +5,7 @@ import os
 import signal
 import struct
 import time
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -142,3 +143,15 @@ def test_radio_is_safe_on_a_signal(number):
         time.sleep(1.0)
     assert device.writes[-1] == SAFE and device.closed
     assert signal.getsignal(number) == before
+
+
+def test_recorded_packet():
+    """One datagram from Liftoff (The Drawing Board, during a figure-eight at 5 m/s)."""
+    data = (Path(__file__).parent / "data" / "liftoff_packet.bin").read_bytes()
+    packet = telemetry.parse(data)
+    assert len(data) == 97 and packet.timestamp == pytest.approx(12.92, abs=1e-3)
+    assert np.linalg.norm(packet.attitude) == pytest.approx(1.0, abs=1e-3)
+    state = telemetry.to_state(packet)
+    np.testing.assert_allclose(state.p, [0.902, -0.847, 4.124], atol=1e-3)
+    np.testing.assert_allclose(state.v, [-3.321, 2.978, -0.507], atol=1e-3)
+    np.testing.assert_allclose(state.rot[:, 2], [-0.151, 0.455, 0.878], atol=1e-3)

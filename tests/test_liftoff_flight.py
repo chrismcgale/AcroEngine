@@ -9,7 +9,7 @@ from acro.liftoff.flight import Limits, fly
 from acro.liftoff.log import FlightLog, load
 from acro.liftoff.model import Model
 from acro.liftoff.path import Path
-from acro.liftoff.standin import StandIn, radio_tables
+from acro.liftoff.standin import StandIn
 from acro.liftoff.sysid import identify
 from acro.liftoff.telemetry import to_state
 
@@ -19,7 +19,7 @@ YAW = 0.7
 def truth() -> Model:
     """A vehicle that differs from the default model in each response."""
     return Model(
-        tables=radio_tables(), command_delay=0.045,
+        command_delay=0.045,
         rate=[[-4.5, -2, -5], [4.0, 2.5, 4.0], [-2.5, -1, -1.5]], rate_tau=0.04, rate_delay=0.02,
         thrust=[0, 4, 42, 0], thrust_tau=0.08, thrust_delay=0.02,
         drag_linear=[0.3, 0.45, 0.1], drag_quad=[0.02, 0.03, 0.0],
@@ -41,7 +41,7 @@ def flight(method, model, speed=3.0, noise=0.0, **kwargs):
 
 @pytest.fixture(scope="module")
 def identified(tmp_path_factory):
-    model = Model(tables=radio_tables())
+    model = Model()
     link = StandIn(truth(), yaw=YAW)
     first = to_state(link.read()[2])
     excite = Excite(model, first.p, YAW)
@@ -77,7 +77,7 @@ def test_pilot_tracks_with_the_identified_model(identified, method):
 
 @pytest.mark.parametrize("method", pilot.METHODS)
 def test_pilot_survives_the_guessed_model_and_noise(method):
-    reason, rms, _ = flight(method, Model(tables=radio_tables()), noise=1.0)
+    reason, rms, _ = flight(method, Model(), noise=1.0)
     assert reason == "done" and rms < 0.6
 
 
@@ -85,21 +85,22 @@ def test_sweep_gives_the_stick_tables():
     from acro.liftoff.__main__ import sweep_commands
 
     link = StandIn(truth())
+    base = Model(tables=[[[-1.0, 1.0], [-1.0, 1.0]]] * 4)
     log, command, sent_at = FlightLog(), None, np.nan
-    for _, value in sweep_commands():
+    for _, value in sweep_commands(amplitudes=(0.1, 0.5, 0.9)):
         log.add(*link.read(), cmd=command, cmd_time=sent_at)
         command, sent_at = value, link.now()
         link.send(command)
-    model, report = identify([log.arrays()])
+    model, report = identify([log.arrays()], base)
     assert "flight" in report  # the drone stayed on the ground
     assert model.command_delay == pytest.approx(truth().command_delay, abs=0.011)
     x = np.linspace(-0.9, 0.9, 19)
     for i in (1, 2, 3):
-        np.testing.assert_allclose(model.stick(i, x), truth().stick(i, x), atol=0.03)
+        np.testing.assert_allclose(model.stick(i, x), truth().stick(i, x), atol=0.05)
 
 
 def test_command_table_inverse():
-    model = Model(tables=radio_tables())
+    model = Model()
     for i in range(1, 4):
         for value in (-0.8, -0.05, 0.05, 0.8):
             assert model.stick(i, model.command(i, value)) == pytest.approx(value, abs=1e-9)

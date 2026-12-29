@@ -1,16 +1,19 @@
 """Flight log: one row for each telemetry packet, with the command that was active.
 
 A log is a .npz file with one array for each column of COLUMNS, plus the raw datagrams.
+`recv` is CLOCK_MONOTONIC and `wall` is the Unix time of the same row, thus video frames with
+either clock can be aligned. `t` is the game time.
 `cmd_*` is NaN when the program did not command the drone (manual flight).
 """
 
+import time
 from pathlib import Path
 
 import numpy as np
 
 from .telemetry import Packet, to_state
 
-COLUMNS = ("recv", "cmd_time", "cmd", "t", "p", "v", "rot", "w", "sticks")
+COLUMNS = ("recv", "wall", "cmd_time", "cmd", "t", "p", "v", "rot", "w", "sticks")
 
 
 class FlightLog:
@@ -23,9 +26,9 @@ class FlightLog:
         """`cmd` = (throttle, roll, pitch, yaw) that was last sent, at `cmd_time`."""
         s = to_state(packet)
         cmd = np.full(4, np.nan) if cmd is None else np.asarray(cmd, float)
-        for name, value in zip(
-            COLUMNS, (recv, cmd_time, cmd, s.t, s.p, s.v, s.rot, s.w, s.sticks), strict=True
-        ):
+        wall = time.time() - (time.monotonic() - recv)
+        row = (recv, wall, cmd_time, cmd, s.t, s.p, s.v, s.rot, s.w, s.sticks)
+        for name, value in zip(COLUMNS, row, strict=True):
             self.rows[name].append(value)
         self.raw.append(data)
 
@@ -44,4 +47,4 @@ class FlightLog:
 
 def load(path) -> dict[str, np.ndarray]:
     with np.load(path) as data:
-        return {name: data[name] for name in COLUMNS}
+        return {name: data[name] for name in COLUMNS if name in data}

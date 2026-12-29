@@ -1,0 +1,16 @@
+{
+  "conditions": "Liftoff 2.0.2, Proton 11.0, The Drawing Board, free flight, no track, drone of the default menu selection. One flight for each row. Figure-eight 6 m by 3 m, one lap, identified model liftoff_model.json, gains not tuned.",
+  "rms_m_after_climb": {
+    "2 m/s": {"pd": 0.008, "lqr": 0.008, "mpc": 0.028},
+    "5 m/s": {"pd": 0.109, "lqr": 0.041, "mpc": 0.064},
+    "8 m/s, tilt limit 75 deg": {"pd": 0.158, "lqr": null, "mpc": null},
+    "8 m/s, tilt limit 88 deg": {"lqr": 0.064, "mpc": null}
+  },
+  "largest_m_after_climb": {
+    "2 m/s": {"pd": 0.015, "lqr": 0.013, "mpc": 0.163},
+    "5 m/s": {"pd": 0.353, "lqr": 0.085, "mpc": 0.142},
+    "8 m/s, tilt limit 75 deg": {"pd": 0.571},
+    "8 m/s, tilt limit 88 deg": {"lqr": 0.175}
+  },
+  "identification": {"excitation_s": 100, "rate_r2": [0.9997, 0.9997, 0.9993], "thrust_r2": 0.78}
+}

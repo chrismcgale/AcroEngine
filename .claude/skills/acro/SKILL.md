@@ -26,6 +26,11 @@ Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`.
 ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory).
 
 ## Gotchas
+- Liftoff: a disconnected radio reads as mid throttle. Hold the radio and pause the game.
+- Liftoff: telemetry has gaps of up to 0.34 s. A stale limit below 0.4 s stops good flights.
+- Liftoff: the Steam launch option `PROTON_ENABLE_HIDRAW=0x1209/0x4f54` did not hide the
+  virtual radio.
+- Liftoff: a long full stick deflection on the ground turns the drone over and telemetry stops.
 - Liftoff safety: no command path without `VirtualRadio`. Do not remove the zero-throttle exits.
 - Liftoff frames: Unity is left-handed (y up). `telemetry.UNITY_TO_WORLD` converts.
 - `control.admm` and `design.riccati_cache` are shared by the batch-simulation MPC and the Liftoff MPC.
@@ -41,6 +46,8 @@ ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory
 - Numbers in the README come from `docs/results`. Run the study again after a change.
 
 ## Changelog and decisions
+- First Liftoff flights: identification from 100 s of excitation, PD, LQR and MPC on the
+  figure-eight. Default stick curves are the measured ones.
 - Liftoff link: thrust and body-rate pilots, stand-in simulator, identification. The virtual radio
   copies the Radiomaster Pocket identity so that Liftoff uses the radio profile that exists.
 - Review: 16384 candidates over wider ranges, 256 sets x 64 seeds, 200 test seeds. The maximum error

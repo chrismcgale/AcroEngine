@@ -21,16 +21,24 @@ RATE_POWERS = (1, 3, 5)
 THRUST_POWERS = (0, 1, 2, 3)
 
 
-def identity_table():
-    return [[[-1.0, 0.0, 1.0], [-1.0, 0.0, 1.0]] for _ in STICKS]
+def radio_tables(deadzone: float = 0.1):
+    """Stick curves of the virtual radio with the Radiomaster Pocket profile, as measured in
+    Liftoff: linear throttle, a centre dead zone on the other sticks, roll inverted."""
+    x = [-1.0, -deadzone, deadzone, 1.0]
+    return [
+        [[-1.0, 1.0], [-1.0, 1.0]],
+        [x, [1.0, 0.0, 0.0, -1.0]],
+        [x, [-1.0, 0.0, 0.0, 1.0]],
+        [x, [-1.0, 0.0, 0.0, 1.0]],
+    ]
 
 
 @dataclass
 class Model:
-    """The default values are a guess for a 5 inch racing drone. They are not measured."""
+    """The stick curves are measured. The other defaults are a guess for a racing drone."""
 
     # For each stick: [commands, processed inputs], both increasing in command.
-    tables: list = field(default_factory=identity_table)
+    tables: list = field(default_factory=radio_tables)
     command_delay: float = 0.03
     # For body x, y, z: coefficients of the stick polynomial [rad/s].
     rate: list = field(default_factory=lambda: [

@@ -14,7 +14,7 @@ from .flight import Limits, LiveLink, fly
 from .log import FlightLog, load
 from .model import STICKS, Model
 from .path import Path as TrackPath
-from .standin import StandIn, radio_tables
+from .standin import StandIn
 from .sysid import identify
 from .telemetry import PORT, config_dirs, to_state, write_config
 
@@ -66,25 +66,22 @@ def listen(args):
             print("saved", log.path)
 
 
-def sweep_commands(rate_hz: float = 100.0):
-    """Slow moves of one stick at a time. The throttle stays at zero for roll, pitch and yaw,
-    and goes only to -0.6 in its own move."""
-    steps = np.concatenate([np.linspace(0, 1, 21), np.linspace(1, -1, 41), np.linspace(-1, 0, 21)])
-    hold = int(0.12 * rate_hz)
+def sweep_commands(amplitudes=(0.5,), pulse: float = 0.2, rest: float = 0.8, rate_hz=100.0):
+    """Short pulses of one stick at a time, both signs. The throttle stays at zero for roll,
+    pitch and yaw. A long deflection turns the drone over on the ground, thus the pulses."""
     safe = np.array([-1.0, 0.0, 0.0, 0.0])
     for axis in (1, 2, 3, 0):
-        values = -1.0 + 0.4 * np.abs(steps) if axis == 0 else steps
-        for value in values:
+        for value in [s * a for a in amplitudes for s in (1, -1)]:
             command = safe.copy()
-            command[axis] = value
-            for _ in range(hold):
+            command[axis] = -1.0 + 0.4 * abs(value) if axis == 0 else value
+            for _ in range(int(pulse * rate_hz)):
                 yield axis, command
-        for _ in range(int(0.5 * rate_hz)):
-            yield axis, safe
+            for _ in range(int(rest * rate_hz)):
+                yield axis, safe
 
 
 def sweep(args):
-    """Stick sweeps for the binding check and the stick tables. The drone stays on the ground."""
+    """Stick pulses for the binding check. Reset the drone before and after."""
     link = LiveLink(args.port, radio=True, focus=not args.no_focus, stale=0.5)
     log = FlightLog(args.out or log_path("sweep"))
     seen = {}
@@ -122,7 +119,7 @@ def run(args, standin: bool):
     model = load_model(args.model)
     log = FlightLog(args.out or log_path(("sim-" if standin else "") + args.pilot))
     if standin:
-        truth = load_model(args.truth) if args.truth else Model(tables=radio_tables())
+        truth = load_model(args.truth) if args.truth else Model()
         if not args.model:
             model = truth
         link = StandIn(truth)
@@ -150,12 +147,26 @@ def run(args, standin: bool):
             duration = args.seconds or track.duration
         reason = fly(link, command, model, log, duration, limits, convert=convert)
         print("end:", reason)
+        if not standin and not args.no_hold:
+            hold_radio(link)
     finally:
         link.close()
         if log.save():
             print("saved", log.path)
     if args.pilot != "excite" and log.raw:
         report_error(log.arrays(), track)
+
+
+def hold_radio(link):
+    """Send zero throttle until Ctrl-C. When the radio disconnects, Liftoff reads mid throttle
+    and the drone climbs, thus pause the game first."""
+    print("the radio holds zero throttle. Pause Liftoff (Esc), then press Ctrl-C here.")
+    try:
+        while True:
+            link.send((-1.0, 0.0, 0.0, 0.0))
+            time.sleep(0.05)
+    except (KeyboardInterrupt, SystemExit):
+        pass
 
 
 def report_error(data, track):
@@ -190,7 +201,7 @@ def main(argv=None):
     s.add_argument("--out", type=Path)
     s.set_defaults(func=listen)
 
-    s = sub.add_parser("sweep", help="SENDS INPUT: stick sweeps with zero throttle")
+    s = sub.add_parser("sweep", help="SENDS INPUT: short stick pulses")
     s.add_argument("--out", type=Path)
     s.add_argument("--no-focus", action="store_true")
     s.set_defaults(func=sweep)
@@ -213,6 +224,8 @@ def main(argv=None):
             s.add_argument("--truth", help="model of the stand-in (json)")
         else:
             s.add_argument("--no-focus", action="store_true")
+            s.add_argument("--no-hold", action="store_true",
+                           help="release the radio at once after the flight")
         s.set_defaults(func=lambda a, st=standin: run(a, st))
 
     s = sub.add_parser("fit", help="identify a model from logs")

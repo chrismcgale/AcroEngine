@@ -29,14 +29,6 @@ def matrix_to_quat(r):
     return q
 
 
-def radio_tables(deadzone: float = 0.1):
-    """Stick tables of a radio axis with a centre deadzone on roll, pitch and yaw."""
-    x = [-1.0, -deadzone, deadzone, 1.0]
-    centred = [x, [-1.0, 0.0, 0.0, 1.0]]
-    flipped = [x, [1.0, 0.0, 0.0, -1.0]]
-    return [[[-1.0, 1.0], [-1.0, 1.0]], centred, flipped, centred]
-
-
 class StandIn:
     def __init__(self, model: Model, yaw: float = 0.0, start=(0.0, 0.0, 0.0),
                  frame_dt: float = 0.01, step_dt: float = 0.002, noise: float = 0.0, seed: int = 0):

@@ -67,7 +67,7 @@ class Packet:
     velocity: np.ndarray
     gyro: np.ndarray  # deg/s: pitch, roll, yaw
     input: np.ndarray  # processed sticks: throttle, yaw, pitch, roll
-    battery: np.ndarray
+    battery: np.ndarray  # charge fraction, voltage (0 if the drone has no battery model)
     rpm: np.ndarray
 
 
