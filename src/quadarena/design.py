@@ -107,9 +107,15 @@ def mpc_cache(quad: Quad, thetas: np.ndarray, horizon: int = HORIZON):
     q, r = weights(thetas)
     rho = np.asarray(thetas, float)[:, 3]
     _, p = lqr(quad, thetas)
-    weight = r + rho[:, None, None] * np.eye(4)
-    gains = np.empty((len(rho), horizon, 4, NE))
-    inverses = np.empty((len(rho), horizon, 4, 4))
+    return riccati_cache(a, b, q, r, p, rho, horizon)
+
+
+def riccati_cache(a, b, q, r, p, rho, horizon):
+    """The cache for control.admm: q (B, n, n), r (B, m, m), terminal cost p (B, n, n)."""
+    n, m = b.shape
+    weight = r + rho[:, None, None] * np.eye(m)
+    gains = np.empty((len(rho), horizon, m, n))
+    inverses = np.empty((len(rho), horizon, m, m))
     for k in range(horizon - 1, -1, -1):
         inverses[:, k] = np.linalg.inv(weight + b.T @ p @ b)
         gains[:, k] = inverses[:, k] @ (b.T @ p @ a)

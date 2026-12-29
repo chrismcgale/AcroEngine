@@ -7,6 +7,9 @@ dependencies = ["numpy>=1.26", "scipy>=1.11"]
 
 [project.optional-dependencies]
 viz = ["matplotlib>=3.8", "pillow>=10"]
+liftoff = [
+    "evdev>=1.7",
+]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]

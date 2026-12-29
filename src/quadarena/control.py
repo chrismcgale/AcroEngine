@@ -88,17 +88,14 @@ def lqr(quad: Quad, gain: np.ndarray, x: np.ndarray, ref: np.ndarray) -> np.ndar
     return limit(quad, ref[:, THRUST] - np.einsum("bij,bj->bi", gain, e))
 
 
-def mpc(quad, cache, a, b, x, ref, z, y, iters=ADMM_ITERS):
-    """Linear MPC with rotor limits, solved by ADMM (Boyd et al. 2011) as in TinyMPC.
+def admm(cache, a, b, e0, low, high, z, y, iters=ADMM_ITERS):
+    """Box-constrained LQ problem by ADMM (Boyd et al. 2011) as in TinyMPC.
 
-    cache = (K (B, N, 4, 12), inverses (B, N, 4, 4), rho (B,)). z and y (B, N, 4) carry the
-    warm start and change in place. The reference rotor thrust stays constant over the horizon.
+    cache = (K (B, N, m, n), inverses (B, N, m, m), rho (B,)). low and high (B, m) bound the
+    input. z and y (B, N, m) carry the warm start and change in place. Returns the first input.
     """
     gains, inverses, rho = cache
-    e0 = error_state(x, ref)
     horizon = gains.shape[1]
-    low = quad.thrust_min - ref[:, THRUST]
-    high = quad.thrust_max - ref[:, THRUST]
     d = np.empty_like(z)
     for _ in range(iters):
         p = np.zeros_like(e0)
@@ -112,4 +109,11 @@ def mpc(quad, cache, a, b, x, ref, z, y, iters=ADMM_ITERS):
             z[:, k] = np.clip(u + y[:, k], low, high)
             y[:, k] += u - z[:, k]
             e = e @ a.T + u @ b.T
-    return ref[:, THRUST] + z[:, 0]
+    return z[:, 0]
+
+
+def mpc(quad, cache, a, b, x, ref, z, y, iters=ADMM_ITERS):
+    """Linear MPC with rotor limits. The reference rotor thrust stays constant over the horizon."""
+    low = quad.thrust_min - ref[:, THRUST]
+    high = quad.thrust_max - ref[:, THRUST]
+    return ref[:, THRUST] + admm(cache, a, b, error_state(x, ref), low, high, z, y, iters)
