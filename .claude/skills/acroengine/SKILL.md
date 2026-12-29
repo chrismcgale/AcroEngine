@@ -1,9 +1,9 @@
 ---
-name: acro
+name: acroengine
 description: Run, debug and change the quadrotor controller comparison (PD, LQR, MPC in batch simulation on NumPy, C++ and CUDA).
 ---
 
-# acro
+# AcroEngine
 
 ## Run
 See the README section "Run". On a shared machine use `taskset -c 0-3` and
@@ -11,7 +11,7 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 `bench.py`, `figures.py`, `animate.py`. `check.py`, `figures.py` and `animate.py` read
 `docs/results`.
 
-Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`.
+Liftoff: see `docs/liftoff.md`. `python -m acro.liftoff --help`.
 
 ## Debug
 - Liftoff sends nothing: the file goes into the Proton prefix
