@@ -101,7 +101,7 @@ class Route:
         self.start, self.yaw, self.speed = np.asarray(start, float), yaw, speed
         self.climb, self.hold, self.height = climb, hold, height
         gates = np.array([g.centre for g in track.gates])
-        keep = [m for m in track.marks if np.linalg.norm((gates - m)[:, :2], axis=1).min() > 2.0]
+        keep = [m for m in track.marks if np.linalg.norm((gates - m)[:, :2], axis=1).min() > 4.5]
         if order:  # drop the marks of the lead-in from the launch point to the start gate
             lead = (gates[order[0]] - self.start)[:2]
             u = [np.clip((m - self.start)[:2] @ lead / (lead @ lead), 0, 1) for m in keep]

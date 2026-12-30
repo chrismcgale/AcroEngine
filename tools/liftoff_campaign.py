@@ -124,7 +124,7 @@ def main():
                 if method.endswith("_hover"):
                     options["max_rate"] = 6.0
                 controller = pilot.make(method.removesuffix("_hover"), model, track, **options)
-                limits = Limits(radius=150 if gates else 30, height=12 if gates else 20, speed=22)
+                limits = Limits(radius=350 if gates else 30, height=20, speed=22)
                 limits = limits.for_reference_tilt(controller.reference_tilt())
                 log = FlightLog(args.out / f"{name}.npz")
                 wall = time.time()
