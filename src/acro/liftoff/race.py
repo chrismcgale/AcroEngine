@@ -97,7 +97,7 @@ class Route:
     def __init__(self, track: Track, start: np.ndarray, yaw: float, speed: float = 3.0,
                  height: float = 1.5, lateral: float = 4.0, tangential: float = 3.0,
                  climb: float = 3.0, hold: float = 2.0, spacing: float = 2.0,
-                 order: list | None = None):
+                 order: list | None = None, vertical: float = 3.0):
         self.start, self.yaw, self.speed = np.asarray(start, float), yaw, speed
         self.climb, self.hold, self.height = climb, hold, height
         gates = np.array([g.centre for g in track.gates])
@@ -152,6 +152,13 @@ class Route:
         norm = np.linalg.norm(d1[:, :2], axis=1)
         curvature = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / norm**3
         limit = np.minimum(speed, np.sqrt(lateral / np.maximum(curvature, 1e-6)))
+        # The ground heights are rough: smooth the height over 8 m. Crests and dips then get
+        # their own limit for the vertical acceleration.
+        half = int(4.0 / ds)
+        hann = np.hanning(2 * half + 1)
+        rise = np.convolve(np.pad(curve(at)[:, 2], half, mode="edge"), hann / hann.sum(), "valid")
+        bend = np.gradient(np.gradient(rise, ds), ds)
+        limit = np.minimum(limit, np.sqrt(vertical / np.maximum(np.abs(bend), 1e-6)))
         limit[[0, -1]] = 0.3  # nearly at rest at both ends
         square = limit**2
         for i in range(1, len(s)):
@@ -167,6 +174,7 @@ class Route:
         window = np.ones(31) / 31
         along = np.convolve(np.pad(along, 15, mode="edge"), window, mode="valid")
         xyz = curve(np.interp(along, s, at))
+        xyz[:, 2] = CubicSpline(s, rise)(along)  # smooth, for the derivatives
         self.grid, self.xyz = grid, xyz
         self.v_xyz = np.gradient(xyz, grid, axis=0)
         self.a_xyz = np.gradient(self.v_xyz, grid, axis=0)
