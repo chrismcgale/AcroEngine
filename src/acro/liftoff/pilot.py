@@ -103,13 +103,18 @@ class Predictor:
 class Tracker:
     """Common part: reference, feedforward, delay compensation and limits."""
 
-    def __init__(self, model: Model, path: Path, max_rate: float = 6.0, compensate: bool = True):
+    def __init__(self, model: Model, path: Path, max_rate: float = 10.0, compensate: bool = True):
         self.model = model
         self.path = path
         self.w_max = np.minimum(model.max_rate(), max_rate)
         self.c_max = 0.95 * model.max_collective()
         self.predictor = Predictor(model)
         self.compensate = compensate
+
+    def reference_tilt(self) -> float:
+        """Largest tilt of the reference attitude on the path [deg]."""
+        times = np.arange(0.0, self.path.duration, 0.05)
+        return float(max(np.degrees(np.arccos(self.feedforward(t)[2][2, 2])) for t in times))
 
     def feedforward(self, t):
         """Reference p, v, attitude, collective thrust and body rate at the time t."""
@@ -161,13 +166,17 @@ class PD(Tracker):
         return force @ s.rot[:, 2], w
 
 
-def linear_model(model: Model, dt: float = DT):
-    """Hover model in the heading frame. State: p, v, attitude vector, c, w (13). Input: c, w."""
+def linear_model(model: Model, dt: float = DT, c0: float = GRAVITY):
+    """Model about a collective thrust c0, in the frame of the reference attitude.
+
+    State: p, v, attitude vector, c, w errors (13). Input: c, w errors. With c0 = g and a level
+    reference this is the hover model. The turn rate of the frame is neglected.
+    """
     a = np.zeros((13, 13))
     b = np.zeros((13, 4))
     a[0:3, 3:6] = np.eye(3)
-    a[3, 7] = GRAVITY
-    a[4, 6] = -GRAVITY
+    a[3, 7] = c0
+    a[4, 6] = -c0
     a[5, 9] = 1.0
     a[6:9, 10:13] = np.eye(3)
     lag = np.array([1 / model.thrust_tau] + [1 / model.rate_tau] * 3)
@@ -180,27 +189,48 @@ def linear_model(model: Model, dt: float = DT):
 
 
 class LQR(Tracker):
-    """Linear quadratic regulator about hover, with the actuator lags in the state."""
+    """Linear quadratic regulator with the actuator lags in the state.
 
-    def __init__(self, model, path, weights=(4.0, 1.5, 2.0, 1.0), **kwargs):
+    The errors are in the frame of the reference attitude and the gain is scheduled on the
+    reference thrust. Without `schedule` it is the hover regulator in the heading frame, which
+    loses accuracy at a large tilt.
+    """
+
+    def __init__(self, model, path, weights=(4.0, 1.5, 2.0, 1.0), schedule=True, **kwargs):
         """weights = position, velocity, attitude (state) and input weight."""
         super().__init__(model, path, **kwargs)
         qp, qv, qa, r = weights
-        self.a, self.b = linear_model(model)
+        self.schedule = schedule
+        self.c_grid = GRAVITY * (np.linspace(0.5, 5.0, 19) if schedule else np.ones(1))
         self.q = np.diag([qp] * 3 + [qv] * 3 + [qa] * 3 + [0.0] + [0.02] * 3)
         self.r = r * np.diag([0.05, 1.0, 1.0, 1.0])
-        self.p = solve_discrete_are(self.a, self.b, self.q, self.r)
-        self.k = np.linalg.solve(self.r + self.b.T @ self.p @ self.b, self.b.T @ self.p @ self.a)
+        self.models = [linear_model(model, c0=c) for c in self.c_grid]
+        self.p = [solve_discrete_are(a, b, self.q, self.r) for a, b in self.models]
+        self.k = np.array([
+            np.linalg.solve(self.r + b.T @ p @ b, b.T @ p @ a)
+            for (a, b), p in zip(self.models, self.p, strict=True)
+        ])
+
+    def gain(self, c_ref: float) -> np.ndarray:
+        """Gain at the reference thrust, linear between the grid points."""
+        if len(self.c_grid) == 1:
+            return self.k[0]
+        x = np.interp(c_ref, self.c_grid, np.arange(len(self.c_grid)))
+        i = min(int(x), len(self.c_grid) - 2)
+        return self.k[i] + (x - i) * (self.k[i + 1] - self.k[i])
 
     def error(self, t, s, thrust):
         p, v, rot_ref, c_ref, w_ref = self.feedforward(t)
-        c, sn = np.cos(self.path.yaw), np.sin(self.path.yaw)
-        head = np.array([[c, sn, 0.0], [-sn, c, 0.0], [0.0, 0.0, 1.0]])  # world to heading
+        if self.schedule:
+            frame = rot_ref.T  # world to reference body
+        else:
+            c, sn = np.cos(self.path.yaw), np.sin(self.path.yaw)
+            frame = np.array([[c, sn, 0.0], [-sn, c, 0.0], [0.0, 0.0, 1.0]])  # to heading
         rel = rot_ref.T @ s.rot
         w_in = rel.T @ w_ref
         e = np.concatenate([
-            head @ np.clip(s.p - p, -2.0, 2.0),
-            head @ np.clip(s.v - v, -4.0, 4.0),
+            frame @ np.clip(s.p - p, -2.0, 2.0),
+            frame @ np.clip(s.v - v, -4.0, 4.0),
             log_so3(rel),
             [thrust - c_ref],
             s.w - w_in,
@@ -209,30 +239,36 @@ class LQR(Tracker):
 
     def law(self, t, s, thrust):
         e, c_ref, w_ref = self.error(t, s, thrust)
-        u = -self.k @ e
+        u = -self.gain(c_ref) @ e
         return c_ref + u[0], w_ref + u[1:]
 
 
 class MPC(LQR):
-    """The LQR cost and model with the input limits over a finite horizon (ADMM, TinyMPC)."""
+    """The LQR cost and model with the input limits over a finite horizon (ADMM, TinyMPC).
+
+    The model is that of the reference thrust at the present time, constant over the horizon.
+    """
 
     def __init__(self, model, path, weights=(4.0, 1.5, 2.0, 1.0), horizon=50, iters=10, **kwargs):
         super().__init__(model, path, weights, **kwargs)
         rho = np.array([self.r[1, 1]])
-        self.cache = riccati_cache(
-            self.a, self.b, self.q[None], self.r[None], self.p[None], rho, horizon
-        )
+        self.caches = [
+            riccati_cache(a, b, self.q[None], self.r[None], p[None], rho, horizon)
+            for (a, b), p in zip(self.models, self.p, strict=True)
+        ]
         self.z = np.zeros((1, horizon, 4))
         self.y = np.zeros((1, horizon, 4))
         self.iters = iters
 
     def law(self, t, s, thrust):
         e, c_ref, w_ref = self.error(t, s, thrust)
+        i = int(np.argmin(np.abs(self.c_grid - c_ref)))
+        a, b = self.models[i]
         ref = np.concatenate([[c_ref], w_ref])
         low = np.concatenate([[0.0], -self.w_max]) - ref
         high = np.concatenate([[self.c_max], self.w_max]) - ref
         u = admm(
-            self.cache, self.a, self.b, e[None], low[None], high[None], self.z, self.y, self.iters
+            self.caches[i], a, b, e[None], low[None], high[None], self.z, self.y, self.iters
         )[0]
         return c_ref + u[0], w_ref + u[1:]
 

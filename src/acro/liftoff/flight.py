@@ -7,7 +7,7 @@ stand-in and the live link have the same four methods, thus the same loop flies 
 import json
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -89,9 +89,13 @@ class Limits:
     radius: float = 12.0  # m from the launch point, horizontal
     height: float = 12.0  # m above the launch point
     speed: float = 10.0  # m/s
-    tilt: float = 75.0  # deg
+    tilt: float = 75.0  # deg, raised to the reference tilt plus a margin by `for_path`
     stick_error: float = 0.3  # processed input minus the expected value
     stick_time: float = 0.15  # s
+
+    def for_reference_tilt(self, degrees: float, margin: float = 17.0) -> "Limits":
+        """A path that needs a large tilt gets a tilt limit above it (at most 89 deg)."""
+        return replace(self, tilt=min(89.0, max(self.tilt, degrees + margin)))
 
 
 class Abort(Exception):

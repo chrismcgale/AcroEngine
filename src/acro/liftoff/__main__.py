@@ -144,6 +144,7 @@ def run(args, standin: bool):
             track = TrackPath(first.p, yaw, kind=args.traj, height=args.height, speed=args.speed,
                               scale=args.scale, laps=args.laps)
             command = pilots.make(args.pilot, model, track)
+            limits = limits.for_reference_tilt(command.reference_tilt())
             duration = args.seconds or track.duration
         reason = fly(link, command, model, log, duration, limits, convert=convert)
         print("end:", reason)

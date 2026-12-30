@@ -28,13 +28,14 @@ def truth() -> Model:
     )
 
 
-def flight(method, model, speed=3.0, noise=0.0, **kwargs):
+def flight(method, model, speed=3.0, noise=0.0, schedule=None, **kwargs):
     link = StandIn(truth(), yaw=YAW, noise=noise)
     first = to_state(link.read()[2])
     path = Path(first.p, YAW, speed=speed)
     log = FlightLog()
-    reason = fly(link, pilot.make(method, model, path), model, log, path.duration,
-                 Limits(speed=15.0), **kwargs)
+    options = {} if schedule is None else {"schedule": schedule}
+    reason = fly(link, pilot.make(method, model, path, **options), model, log, path.duration,
+                 Limits(speed=15.0, tilt=89.0), **kwargs)
     data = log.arrays()
     t = data["t"] - data["t"][0]
     err = np.array([np.linalg.norm(p - path(ti)[0]) for ti, p in zip(t, data["p"], strict=True)])
@@ -179,3 +180,10 @@ def test_start_waits_until_the_game_reads_zero_throttle():
     game.wait_for_start(timeout=5.0, settle=0.05)
     assert to_state(game.read()[2]).sticks[0] < -0.95
     assert max(game.sent) <= -0.998
+
+
+def test_scheduled_gains_at_a_large_tilt():
+    """At 8 m/s the path needs about 70 deg of tilt. The hover regulator is much worse there."""
+    _, hover, _ = flight("lqr", truth(), speed=8.0, schedule=False)
+    reason, scheduled, _ = flight("lqr", truth(), speed=8.0)
+    assert reason == "done" and scheduled < 0.6 * hover
