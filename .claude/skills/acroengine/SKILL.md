@@ -1,9 +1,9 @@
 ---
-name: acro
+name: acroengine
 description: Run, debug and change the quadrotor controller comparison (PD, LQR, MPC in batch simulation on NumPy, C++ and CUDA).
 ---
 
-# acro
+# AcroEngine
 
 ## Run
 See the README section "Run". On a shared machine use `taskset -c 0-3` and
@@ -11,9 +11,8 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 `bench.py`, `figures.py`, `animate.py`. `check.py`, `figures.py` and `animate.py` read
 `docs/results`.
 
-Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`. Repeated flights and
-gate tracks: `python tools/liftoff_campaign.py --help`. To stop a campaign, create the file
-`<out>/stop`.
+Liftoff: see `docs/liftoff.md`. `python -m acro.liftoff --help`. Repeated flights and gate tracks:
+`python tools/liftoff_campaign.py --help`. To stop a campaign, create the file `<out>/stop`.
 
 Track files: the built-in tracks and races are XML text in `Liftoff_Data/resources.assets` and
 `sharedassets15.assets` (from `<Track ` or `<Race ` to the end tag). Copy them to
