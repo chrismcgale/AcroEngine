@@ -28,7 +28,7 @@ from acro.liftoff.flight import Limits, LiveLink, fly, game_focused
 from acro.liftoff.log import FlightLog
 from acro.liftoff.model import Model
 from acro.liftoff.path import Path as Eight
-from acro.liftoff.race import Route, load_track, passages
+from acro.liftoff.race import Route, load_race, load_track, passages
 from acro.liftoff.telemetry import to_state
 
 
@@ -86,6 +86,7 @@ def main():
     parser.add_argument("--until", help="HH:MM, do not start a flight after this time")
     parser.add_argument("--height", type=float, help="default 4 m, or 1.5 m on a track")
     parser.add_argument("--track", help="XML of a Liftoff track")
+    parser.add_argument("--race", help="XML of the Liftoff race of the track, for the order")
     parser.add_argument("--lateral", type=float, default=0.6, help="lateral acceleration / speed")
     args = parser.parse_args()
 
@@ -94,6 +95,7 @@ def main():
     flights = [(m, float(v)) for m, v in (f.split(":") for f in args.flights.split(","))]
     deadline = stop_time(args.until)
     gates = load_track(args.track) if args.track else None
+    order = load_race(args.race, gates) if args.race else None
     height = args.height if args.height else (1.5 if gates else 4.0)
     keys = Keys()
     link = LiveLink()
@@ -114,7 +116,7 @@ def main():
                 if gates:
                     lateral = args.lateral * speed
                     track = Route(gates, first.p, yaw, speed=speed, height=height,
-                                  lateral=lateral, tangential=min(lateral, 6.0))
+                                  lateral=lateral, tangential=min(lateral, 6.0), order=order)
                 else:
                     track = Eight(first.p, yaw, height=height, speed=speed)
                 name = f"{method}-{speed:g}-{time.strftime('%H%M%S')}"
@@ -134,9 +136,10 @@ def main():
                 row.update(measure(data, track, controller))
                 if gates:
                     t = data["t"] - data["t"][0]
-                    passed = passages(gates, t, data["p"], first.p[2], 1.5, 3.0)
-                    order = [g for _, g, _, _ in passed]
-                    row.update(gates_passed=len(set(order)), gates=len(gates.gates), order=order,
+                    passed = passages(gates, t, data["p"], 1.5, 3.0)
+                    seen = [g for _, g, _, _ in passed]
+                    row.update(gates_passed=len(set(seen)), gates=len(gates.gates), seen=seen,
+                               race_order=order,
                                lap_planned=round(track.lap_time, 2),
                                start=first.p.round(2).tolist())
                     if passed:  # from the start of the route to the last gate

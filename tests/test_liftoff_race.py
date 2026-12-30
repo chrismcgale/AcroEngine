@@ -29,8 +29,8 @@ def test_route_goes_through_the_gates_in_order():
     route = Route(track, np.zeros(3), 0.0, speed=6.0, height=1.5, lateral=3.0)
     times = np.arange(0.0, route.duration, 0.02)
     p, v, _ = (np.array(x) for x in zip(*[route(t) for t in times], strict=True))
-    got = passages(track, times, p, 0.0, 1.5, 3.0)
-    assert [g for _, g, _, _ in got] == [0, 1, 2]
+    got = passages(track, times, p, 1.5, 3.0)
+    assert [g for _, g, _, _ in got] == [0, 1, 2, 0]
     speed = np.linalg.norm(v[:, :2], axis=1)
     assert speed.max() < 6.1
     lateral = speed**2 / 20.0
