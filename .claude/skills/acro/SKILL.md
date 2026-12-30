@@ -11,7 +11,14 @@ See the README section "Run". On a shared machine use `taskset -c 0-3` and
 `bench.py`, `figures.py`, `animate.py`. `check.py`, `figures.py` and `animate.py` read
 `docs/results`.
 
-Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`.
+Liftoff: see the README section "Liftoff". `python -m acro.liftoff --help`. Repeated flights and
+gate tracks: `python tools/liftoff_campaign.py --help`. To stop a campaign, create the file
+`<out>/stop`.
+
+Track files: the built-in tracks and races are XML text in `Liftoff_Data/resources.assets` and
+`sharedassets15.assets` (from `<Track ` or `<Race ` to the end tag). Copy them to
+`out/liftoff/tracks`. Do not commit game files. Load a track with "Level selection" in the pause
+menu, in free flight. Then no result goes to a leaderboard.
 
 ## Debug
 - Liftoff sends nothing: the file goes into the Proton prefix
@@ -33,6 +40,12 @@ ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory
 - Liftoff: the Steam launch option `PROTON_ENABLE_HIDRAW=0x1209/0x4f54` did not hide the
   virtual radio.
 - Liftoff: a long full stick deflection on the ground turns the drone over and telemetry stops.
+- Liftoff: telemetry stalls of 40 to 200 ms occur when the machine is busy. Before you blame a
+  controller, look at the time steps in the log.
+- Liftoff: a marker light beside an arch can make a loop in a route. Plot a new route before you
+  fly it.
+- Liftoff: the hover model in LQR and MPC has too little tilt margin at 8 m/s and above. Keep the
+  schedule on the reference thrust.
 - Liftoff safety: no command path without `VirtualRadio`. Do not remove the zero-throttle exits.
 - Liftoff frames: Unity is left-handed (y up). `telemetry.UNITY_TO_WORLD` converts.
 - `control.admm` and `design.riccati_cache` are shared by the batch-simulation MPC and the Liftoff MPC.
@@ -48,6 +61,9 @@ ADMM cache), `reference.py`, `wind.py`, `native/core.h` (C++ and CUDA trajectory
 - Numbers in the README come from `docs/results`. Run the study again after a change.
 
 ## Changelog and decisions
+- 2026-12-29: LQR and MPC gains are scheduled on the reference thrust, in the tilted frame. Rate
+  limit 10 rad/s. The tilt limit follows the reference. Repeated flights to 10 m/s and full laps
+  of the track "04 - Flop Shot" to 15 m/s (`race.py`, `tools/liftoff_campaign.py`).
 - First Liftoff flights: identification from 100 s of excitation, PD, LQR and MPC on the
   figure-eight. Default stick curves are the measured ones.
 - Liftoff link: thrust and body-rate pilots, stand-in simulator, identification. The virtual radio

@@ -182,19 +182,47 @@ The text at the top is added. The controllers use the telemetry, not this image.
 
 ### Results in Liftoff
 
-RMS position error after the climb. One flight for each cell. Liftoff 2.0.2, empty level "The
-Drawing Board", figure-eight of 6 m by 3 m, one lap, model from one excitation flight of 100 s.
-The gains are not tuned, thus this table does not rank the methods.
+Liftoff 2.0.2 on 2026-12-29, model from one excitation flight of 100 s. The controllers get the
+game telemetry (position, velocity, attitude, body rate), not a camera image. The gains are not
+tuned, thus these tables do not rank the methods.
 
-| peak speed | geometric PD | LQR | linear MPC |
-|---|---|---|---|
-| 2 m/s | 0.8 cm | 0.8 cm | 2.8 cm |
-| 5 m/s | 11 cm | 4.1 cm | 6.4 cm |
-| 8 m/s | 16 cm | stopped, 6.4 cm with a higher tilt limit | stopped, also with a higher tilt limit |
+Figure-eight of 6 m by 3 m in the empty level "The Drawing Board". RMS position error after the
+climb, mean and standard deviation of the flights. All 69 flights of this campaign finished.
 
-At 8 m/s the reference needs 69 degrees of tilt. The first limit was 75 degrees and the second
-was 88 degrees. The controllers get the game telemetry (position, velocity, attitude, body rate),
-not a camera image.
+| peak speed | flights | geometric PD | LQR | linear MPC |
+|---|---|---|---|---|
+| 2 m/s | 5 | 0.69 ± 0.00 cm | 0.71 ± 0.00 cm | 0.76 ± 0.00 cm |
+| 5 m/s | 5 | 2.8 ± 0.0 cm | 2.2 ± 0.0 cm | 2.9 ± 0.0 cm |
+| 8 m/s | 5 | 8.0 ± 0.2 cm | 5.4 ± 0.1 cm | 6.5 ± 0.1 cm |
+| 10 m/s | 3 | 19 ± 0.5 cm | 12 ± 0.5 cm | 10 ± 0.6 cm |
+
+The race track "04 - Flop Shot" in "The Green": 12 arches on hills, one lap in free flight.
+The route goes through the arch centres of the race file and along the ground lights of the track,
+1.3 m above the ground. The time is from the start of motion to the finish arch.
+
+| speed limit | lap time | geometric PD | LQR | linear MPC |
+|---|---|---|---|---|
+| 6 m/s | 122 s | 5.2 cm | 6.8 cm | 6.5 cm |
+| 9 m/s | 84 s | 9 cm | 14 cm | 14 cm |
+| 12 m/s | 68 s | 17 cm | 26 cm | 26 cm |
+| 15 m/s | 61 s | 34 cm | 42 cm | 42 cm |
+
+- All 18 flights of this table went through all 12 arches and the finish arch. The check uses the
+  telemetry and an arch opening of 3 m by 3 m. The game did not count them.
+- One PD flight at 12 m/s stopped on the stick check while it braked after the finish.
+- One flight for each cell at 6 and 15 m/s, two at 9 and 12 m/s.
+- An earlier route had a loop at the last arch. One MPC flight hit that arch.
+
+Why LQR and MPC stopped at 8 m/s in the first flights:
+
+- MPC: the hover model was used at all tilt angles. At 8 m/s the reference needs 69 degrees, and
+  MPC overshot to 75 degrees, which was the tilt limit. The same controller did this again in all 5
+  repeat flights (13 cm RMS).
+- LQR: the telemetry stalled for up to 210 ms in that flight. The same controller finished all 5
+  repeat flights without a long stall.
+- Now the gains of LQR and MPC are scheduled on the reference thrust, in the frame of the
+  reference attitude. The rate limit went from 6 to 10 rad/s, and the tilt limit follows the
+  reference. At 8 m/s MPC went from 13 cm to 6.5 cm, and LQR from 5.5 cm to 5.4 cm.
 
 ### Parts
 
@@ -203,10 +231,12 @@ not a camera image.
 - Safety: zero throttle on each exit, on a signal, after 0.2 s without a command and after 0.4 s
   without telemetry. The flight also stops if the game loses the focus, if the sticks in the game
   do not agree with the commands, or if the drone leaves the limits.
+- Gate route (`race.py`): gates, arches and markers from the XML of a track file, the passage order
+  from the race file, and a speed limit from the accelerations.
 - Identification (`sysid.py`): stick curves, delays, body-rate curves and lag, thrust curve, lag
   and drag from flight logs.
 - Controllers (`pilot.py`): each one gets the state predicted over the identified delay. LQR and
-  MPC have the actuator lags in their state.
+  MPC have the actuator lags in their state and gains for each reference thrust.
 - Stand-in simulator (`standin.py`): the same loop without the game, for the tests.
 
 Use it only offline in single player. Do not submit leaderboard times.
@@ -223,7 +253,13 @@ python -m acro.liftoff fly --pilot excite --seconds 120 --radius 90 --ceiling 45
 python -m acro.liftoff fit out/liftoff/excite-*.npz
 python -m acro.liftoff fly --pilot lqr --model out/liftoff/model.json --traj eight
 python -m acro.liftoff sim --pilot mpc --traj eight    # stand-in, no game
+python tools/liftoff_campaign.py --flights pd:5,lqr:5,mpc:5 --repeats 5
+python tools/liftoff_campaign.py --flights mpc:9 --repeats 1 --height 1.3 \
+    --track out/liftoff/tracks/track.xml --race out/liftoff/tracks/race.xml
 ```
+
+The track and race files are part of the game and are not in this repository. The numbers of the
+two tables are in `docs/results/liftoff_repeats.json`.
 
 Fly in a level with no obstacles. The pilots know nothing about walls.
 
