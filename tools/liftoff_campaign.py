@@ -9,6 +9,9 @@ flights. The campaign stops if the game loses the focus, at `--until`, or if the
 `<out>/stop` exists. One line of JSON for each flight goes to `<out>/results.jsonl`.
 A method with the suffix `_hover` (lqr_hover, mpc_hover) uses the hover model without the gain
 schedule, for comparison.
+
+With `--track <xml>` each flight is one lap of a Liftoff track (load the same track in free
+flight). The speed of a flight is then the speed limit on the route.
 """
 
 import argparse
@@ -24,7 +27,8 @@ from acro.liftoff import pilot
 from acro.liftoff.flight import Limits, LiveLink, fly, game_focused
 from acro.liftoff.log import FlightLog
 from acro.liftoff.model import Model
-from acro.liftoff.path import Path as Track
+from acro.liftoff.path import Path as Eight
+from acro.liftoff.race import Route, load_track, passages
 from acro.liftoff.telemetry import to_state
 
 
@@ -80,13 +84,17 @@ def main():
     parser.add_argument("--model", default="docs/results/liftoff_model.json")
     parser.add_argument("--out", type=Path, default=Path("out/liftoff/campaign"))
     parser.add_argument("--until", help="HH:MM, do not start a flight after this time")
-    parser.add_argument("--height", type=float, default=4.0)
+    parser.add_argument("--height", type=float, help="default 4 m, or 1.5 m on a track")
+    parser.add_argument("--track", help="XML of a Liftoff track")
+    parser.add_argument("--lateral", type=float, default=0.6, help="lateral acceleration / speed")
     args = parser.parse_args()
 
     model = Model.load(args.model)
     args.out.mkdir(parents=True, exist_ok=True)
     flights = [(m, float(v)) for m, v in (f.split(":") for f in args.flights.split(","))]
     deadline = stop_time(args.until)
+    gates = load_track(args.track) if args.track else None
+    height = args.height if args.height else (1.5 if gates else 4.0)
     keys = Keys()
     link = LiveLink()
     try:
@@ -102,13 +110,19 @@ def main():
                 keys.press(ecodes.KEY_R)
                 link.wait_for_start(timeout=20, settle=1.5)
                 first = to_state(link.read()[2])
-                track = Track(first.p, pilot.yaw_of(first.rot), height=args.height, speed=speed)
+                yaw = pilot.yaw_of(first.rot)
+                if gates:
+                    lateral = args.lateral * speed
+                    track = Route(gates, first.p, yaw, speed=speed, height=height,
+                                  lateral=lateral, tangential=min(lateral, 6.0))
+                else:
+                    track = Eight(first.p, yaw, height=height, speed=speed)
                 name = f"{method}-{speed:g}-{time.strftime('%H%M%S')}"
                 options = {"schedule": False} if method.endswith("_hover") else {}
                 if method.endswith("_hover"):
                     options["max_rate"] = 6.0
                 controller = pilot.make(method.removesuffix("_hover"), model, track, **options)
-                limits = Limits(radius=30, height=20, speed=20)
+                limits = Limits(radius=150 if gates else 30, height=12 if gates else 20, speed=22)
                 limits = limits.for_reference_tilt(controller.reference_tilt())
                 log = FlightLog(args.out / f"{name}.npz")
                 wall = time.time()
@@ -116,7 +130,17 @@ def main():
                 log.save()
                 row = dict(name=name, method=method, speed=speed, repeat=repeat, wall=wall,
                            reason=reason, tilt_limit=round(limits.tilt, 1))
-                row.update(measure(log.arrays(), track, controller))
+                data = log.arrays()
+                row.update(measure(data, track, controller))
+                if gates:
+                    t = data["t"] - data["t"][0]
+                    passed = passages(gates, t, data["p"], first.p[2], 1.5, 3.0)
+                    order = [g for _, g, _, _ in passed]
+                    row.update(gates_passed=len(set(order)), gates=len(gates.gates), order=order,
+                               lap_planned=round(track.lap_time, 2),
+                               start=first.p.round(2).tolist())
+                    if passed:  # from the start of the route to the last gate
+                        row["to_last_gate"] = round(passed[-1][0] - track.climb - track.hold, 2)
                 with open(args.out / "results.jsonl", "a") as file:
                     file.write(json.dumps(row) + "\n")
                 print(name, reason, row.get("rms"), row.get("largest"), row["max_tilt"], flush=True)
